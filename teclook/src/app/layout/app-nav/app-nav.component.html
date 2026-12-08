@@ -1,0 +1,148 @@
+<header class="nav">
+  <a class="nav__brand" routerLink="/feed" aria-label="Teclook, página de inicio">
+    <img
+      class="nav__logo"
+      src="assets/img/logo-teclook.webp"
+      alt="Logo de Teclook"
+      width="40"
+      height="33"
+    />
+    <span class="nav__name">Tec<span class="nav__name-accent">look</span></span>
+  </a>
+
+  <div class="nav__search">
+    <app-icon name="search" [size]="16" />
+    <input
+      type="search"
+      placeholder="Buscar personas, empresas, cursos, eventos..."
+      aria-label="Buscar en Teclook"
+      (keydown.enter)="searchEvents($event)"
+    />
+  </div>
+
+  <nav class="nav__links" aria-label="Secciones">
+    @for (item of items; track item.label) {
+      @if (item.icon === 'bell') {
+        <div class="nav__notif">
+          <button
+            type="button"
+            class="nav__link nav__link--icon nav__bell"
+            [class.nav__link--active]="notificationsOpen"
+            [attr.aria-expanded]="notificationsOpen"
+            [attr.aria-label]="unreadCount > 0 ? item.tooltip + ', ' + unreadCount + ' sin leer' : item.tooltip"
+            (click)="toggleNotifications()"
+          >
+            <app-icon class="nav__link-icon" name="bell" [size]="25" />
+            @if (unreadCount > 0) {
+              <span class="nav__bell-badge">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+            }
+            @if (!notificationsOpen) {
+              <span class="nav__tooltip">{{ item.tooltip }}</span>
+            }
+          </button>
+
+          @if (notificationsOpen) {
+            <div class="notif" role="dialog" aria-label="Notificaciones">
+              <header class="notif__head">
+                <div>
+                  <h2 class="notif__title">Notificaciones</h2>
+                  <p class="notif__sub">
+                    {{ unreadCount > 0 ? unreadCount + ' sin leer' : 'Todo al día' }}
+                  </p>
+                </div>
+                @if (unreadCount > 0) {
+                  <button type="button" class="notif__mark" (click)="markAllRead()">
+                    Marcar leídas
+                  </button>
+                }
+              </header>
+
+              <div class="notif__list">
+                @for (notification of notifications; track notification.id) {
+                  <button
+                    type="button"
+                    class="notif__item"
+                    [class.notif__item--unread]="!notification.read"
+                    (click)="openNotification(notification)"
+                  >
+                    <span class="notif__ic">
+                      <app-icon [name]="notification.icon" [size]="notification.iconSize ?? 18" />
+                    </span>
+                    <span class="notif__body">
+                      <span class="notif__row">
+                        <span class="notif__name">
+                          @if (!notification.read) {
+                            <span class="notif__dot" aria-hidden="true"></span>
+                          }
+                          {{ notification.title }}
+                        </span>
+                        <span class="notif__time">{{ notification.time }}</span>
+                      </span>
+                      <span class="notif__msg">{{ notification.message }}</span>
+                    </span>
+                  </button>
+                } @empty {
+                  <p class="notif__empty">No tienes notificaciones por ahora.</p>
+                }
+              </div>
+
+              @if (hasOwnEvents) {
+                <footer class="notif__foot">
+                  <a class="notif__cta" routerLink="/events/dashboard" (click)="closeNotifications()">
+                    <app-icon name="chart" [size]="15" />
+                    Ver métricas de mis eventos
+                  </a>
+                </footer>
+              }
+            </div>
+          }
+        </div>
+      } @else if (item.route) {
+        <a
+          class="nav__link nav__link--icon"
+          [attr.title]="item.tooltip"
+          [routerLink]="item.route"
+          routerLinkActive="nav__link--active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          <app-icon class="nav__link-icon" [name]="item.icon" [size]="25" />
+          <span class="nav__tooltip">{{ item.tooltip }}</span>
+        </a>
+      } @else {
+        <button type="button" class="nav__link nav__link--icon" [attr.title]="item.tooltip" tabindex="0">
+          <app-icon class="nav__link-icon" [name]="item.icon" [size]="25" />
+          <span class="nav__tooltip">{{ item.tooltip }}</span>
+        </button>
+      }
+    }
+  </nav>
+
+  <div class="nav__actions">
+    @if (profile) {
+      <div class="nav__user">
+        <button type="button" class="nav__user-btn" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen">
+          <span class="nav__avatar">
+            @if (avatar) {
+              <img [src]="avatar" alt="Foto de perfil" />
+            } @else {
+              {{ profile.initials }}
+            }
+          </span>
+          <span class="nav__user-name">{{ profile.displayName }}</span>
+        </button>
+
+        @if (menuOpen) {
+          <div class="nav__menu" role="menu">
+            <a class="nav__menu-item" routerLink="/profile" (click)="closeMenu()">Mi perfil</a>
+            <button type="button" class="nav__menu-item nav__menu-item--danger" (click)="logout()">
+              Cerrar sesión
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <a class="nav__btn" routerLink="/auth/login">Iniciar sesión</a>
+      <a class="nav__btn nav__btn--primary" routerLink="/auth/registro">Registrarse</a>
+    }
+  </div>
+</header>

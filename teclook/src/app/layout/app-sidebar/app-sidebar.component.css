@@ -1,0 +1,255 @@
+:host {
+  display: block;
+  flex: 0 0 100px;
+  width: 100px;
+  min-height: calc(100vh - 88px);
+}
+
+.side {
+  position: fixed;
+  left: 0;
+  top: 88px;
+  bottom: 0;
+  z-index: 40;
+  width: 100px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 22px 20px;
+  background: #202020;
+  border-right: 1px solid rgba(239, 238, 234, 0.09);
+  box-shadow: 30px 0 60px -40px rgba(0, 0, 0, 0.35);
+  scrollbar-width: none;
+  transition: width 0.28s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.side__meta,
+.side__group,
+.side__label,
+.side__badge {
+  transition: opacity 0.18s ease;
+}
+
+/* En escritorio la barra queda como un riel de iconos y se expande al pasar
+   el cursor o al navegar con teclado. */
+@media (min-width: 961px) {
+  .side:hover,
+  .side:focus-within {
+    width: 340px;
+    box-shadow: 30px 0 60px -40px rgba(0, 0, 0, 0.85);
+  }
+
+  .side:not(:hover):not(:focus-within) .side__meta,
+  .side:not(:hover):not(:focus-within) .side__group,
+  .side:not(:hover):not(:focus-within) .side__label,
+  .side:not(:hover):not(:focus-within) .side__badge {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.side::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.side__profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 4px 22px;
+  border-bottom: 1px solid rgba(239, 238, 234, 0.09);
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+
+.side__profile:hover {
+  background: rgba(239, 238, 234, 0.06);
+}
+
+.side__avatar {
+  flex: 0 0 55px;
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--white);
+  background: rgba(239, 238, 234, 0.08);
+  border: 1px solid rgba(239, 238, 234, 0.18);
+}
+
+.side__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.side__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.side__meta strong {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side__meta small {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(239, 238, 234, 0.58);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 20px;
+}
+
+.side__group {
+  margin: 0 12px 10px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(239, 238, 234, 0.38);
+}
+
+.side__group--sep {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(239, 238, 234, 0.08);
+}
+
+.side__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  color: rgba(239, 238, 234, 0.68);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.side__item:hover {
+  background: rgba(239, 238, 234, 0.06);
+  color: var(--white);
+}
+
+.side__item--active {
+  background: rgba(239, 238, 234, 0.1);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.side__ic {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+  color: var(--white);
+  background: rgba(239, 238, 234, 0.05);
+  border: 1px solid rgba(239, 238, 234, 0.18);
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.side__item:hover .side__ic {
+  color: var(--white);
+  background: rgba(239, 238, 234, 0.08);
+  border-color: rgba(239, 238, 234, 0.3);
+}
+
+.side__item--active .side__ic {
+  color: var(--white);
+  background: rgba(239, 238, 234, 0.1);
+  border-color: rgba(239, 238, 234, 0.35);
+}
+
+.side__label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side__badge {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  background: #f97316;
+  border: 1px solid #f97316;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+@media (max-width: 960px) {
+  :host {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .side {
+    width: 100%;
+    flex: auto;
+    position: static;
+    height: auto;
+    overflow: visible;
+    padding: 18px 16px;
+    border-right: 0;
+    box-shadow: none;
+  }
+
+  .side__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .side__group {
+    width: 100%;
+  }
+
+  .side__group--sep {
+    margin-top: 6px;
+  }
+
+  .side__item {
+    flex: 1 1 200px;
+  }
+}

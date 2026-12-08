@@ -1,0 +1,38 @@
+<div class="shell">
+  <aside class="brand">
+    <div class="brand__streaks" aria-hidden="true">
+      <span class="streak streak--orange streak--one"></span>
+      <span class="streak streak--orange streak--two"></span>
+      <span class="streak streak--white streak--three"></span>
+    </div>
+
+    <div class="brand__body">
+      <a class="logo" href="/" aria-label="Teclook inicio">
+        <img
+          class="logo__img"
+          src="assets/img/logo-teclook.webp"
+          alt="Teclook"
+          width="555"
+          height="450"
+        />
+      </a>
+
+      <span class="brand__eyebrow">{{ eyebrow }}</span>
+      <h1 class="brand__headline">{{ headline }}</h1>
+      <p class="brand__description">{{ description }}</p>
+
+      <ng-content select="[brandExtra]"></ng-content>
+    </div>
+  </aside>
+
+  <section class="panel">
+    <div class="panel__inner">
+      <ng-content></ng-content>
+    </div>
+
+    <p class="panel__copy">
+      © {{ year }} Teclook ·
+      <a href="#">Privacidad</a> · <a href="#">Términos</a>
+    </p>
+  </section>
+</div>

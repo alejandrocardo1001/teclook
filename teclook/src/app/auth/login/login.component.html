@@ -1,0 +1,123 @@
+<app-auth-layout
+  eyebrow="Bienvenido de nuevo"
+  headline="Retoma tu ruta exactamente donde la dejaste."
+  description="Inicia sesión para seguir tus cursos, tu progreso y tus certificados dentro de Teclook."
+>
+  <header class="head">
+    <h2 class="head__title">Hola, nos vemos otra vez</h2>
+    <p class="head__sub">Accede con tu correo y contraseña para continuar.</p>
+  </header>
+
+  @if (notice) {
+    <div
+      class="alert"
+      [ngClass]="notice.type === 'success' ? 'alert--success' : 'alert--error'"
+      role="status"
+    >
+      <span aria-hidden="true">{{ notice.type === 'success' ? '✓' : '!' }}</span>
+      <span><strong>{{ notice.title }}</strong>{{ notice.text }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label class="label" for="login-email">Correo electrónico</label>
+      <input
+        id="login-email"
+        class="input"
+        [class.input--invalid]="invalid('email')"
+        type="email"
+        formControlName="email"
+        placeholder="tu@correo.com"
+        autocomplete="email"
+      />
+      @if (invalid('email')) {
+        <p class="error">
+          @if (f.email.errors?.['required']) { Ingresa tu correo electrónico } @else { Ingresa
+          un correo válido }
+        </p>
+      }
+    </div>
+
+    <div class="field">
+      <div class="field__row">
+        <label class="label" for="login-password">Contraseña</label>
+        <a class="label label--muted forgot" href="#">¿Olvidaste tu contraseña?</a>
+      </div>
+
+      <div class="input-wrap">
+        <input
+          id="login-password"
+          class="input"
+          [class.input--invalid]="invalid('password')"
+          [type]="hidePassword ? 'password' : 'text'"
+          formControlName="password"
+          placeholder="••••••••"
+          autocomplete="current-password"
+        />
+        <button
+          type="button"
+          class="input-eye"
+          (click)="hidePassword = !hidePassword"
+          [attr.aria-label]="hidePassword ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+          [attr.aria-pressed]="!hidePassword"
+        >
+          @if (hidePassword) {
+            <app-icon name="eye" [size]="19" />
+          } @else {
+            <app-icon name="eye-off" [size]="19" />
+          }
+        </button>
+      </div>
+
+      @if (invalid('password')) {
+        <p class="error">
+          @if (f.password.errors?.['required']) { Ingresa tu contraseña } @else { Mínimo 6
+          caracteres }
+        </p>
+      }
+    </div>
+
+    <div class="row">
+      <label class="check">
+        <input type="checkbox" formControlName="remember" />
+        <span class="check__box"></span>
+        <span>Mantener sesión iniciada</span>
+      </label>
+    </div>
+
+    <button class="btn btn--primary" type="submit" [disabled]="loading">
+      @if (loading) {
+        <span class="btn__spinner" aria-hidden="true"></span>
+        Verificando...
+      } @else {
+        Iniciar sesión
+      }
+    </button>
+
+    <button class="btn btn--demo" type="button" [disabled]="loading" (click)="demoDeveloper()">
+      Entrar como desarrollador (demo)
+    </button>
+    <p class="demo-hint">Cuenta demo: {{ demoEmail }} · {{ demoPassword }}</p>
+
+    <div class="divider">o continúa con</div>
+
+    <div class="socials">
+      <button class="btn btn--social" type="button">
+        <app-icon name="google" [size]="17" />
+        Google
+      </button>
+      <button class="btn btn--social" type="button">
+        <app-icon name="github" [size]="17" />
+        GitHub
+      </button>
+    </div>
+
+    <p class="switch">
+      ¿Aún no tienes cuenta?
+      <a routerLink="/auth/registro" class="link-strong">Regístrate gratis</a>
+    </p>
+
+    <a routerLink="/feed" class="explore">Volver a la página principal</a>
+  </form>
+</app-auth-layout>

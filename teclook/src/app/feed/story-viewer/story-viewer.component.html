@@ -1,0 +1,193 @@
+@if (story; as current) {
+  <div class="story-viewer" role="dialog" aria-modal="true" aria-label="Visor de historias">
+    <button type="button" class="story-viewer__backdrop" aria-label="Cerrar historias" (click)="close()"></button>
+
+    <div class="story-viewer__shell" [class.story-viewer__shell--still]="!hasMedia">
+      <div
+        class="story-viewer__media"
+        (pointerdown)="onHoldStart($event)"
+        (pointerup)="onHoldEnd()"
+        (pointercancel)="onHoldEnd()"
+        (pointerleave)="onHoldEnd()"
+      >
+        @if (isVideo) {
+          <video
+            #storyMedia
+            class="story-viewer__video"
+            [src]="current.video ?? ''"
+            autoplay
+            muted
+            playsinline
+            preload="metadata"
+            (loadedmetadata)="onMediaLoaded()"
+            (error)="onMediaError()"
+          ></video>
+        } @else if (current.image) {
+          <img
+            class="story-viewer__image"
+            [src]="current.image"
+            [alt]="current.caption || 'Historia de ' + current.name"
+          />
+        } @else {
+          <div
+            class="story-viewer__text-bg"
+            [class.story-viewer__text-bg--plain]="!current.background"
+            [style.background]="current.background"
+          ></div>
+        }
+
+        <span class="story-viewer__shade" aria-hidden="true"></span>
+
+        @if (!hasMedia && current.kind === 'texto') {
+          <div class="story-viewer__center">
+            <p
+              class="story-viewer__text"
+              [class.story-viewer__text--body]="current.fontStyle === 'body'"
+              [style.color]="current.textColor || '#ffffff'"
+            >
+              {{ current.caption }}
+            </p>
+          </div>
+        } @else if (!hasMedia) {
+          <div class="story-viewer__center">
+            <span class="story-viewer__fallback-avatar" aria-hidden="true">{{ current.initials }}</span>
+            <p class="story-viewer__fallback-note">{{ current.caption || current.note }}</p>
+          </div>
+        }
+
+        @if (hasMedia && current.caption) {
+          <p class="story-viewer__caption">{{ current.caption }}</p>
+        }
+
+        @if (storyLink) {
+          <a
+            class="story-viewer__cta"
+            [href]="storyLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            (pointerdown)="$event.stopPropagation()"
+          >
+            <app-icon name="globe" [size]="13" />
+            {{ current.link }}
+          </a>
+        }
+
+        <header class="story-viewer__top" (pointerdown)="$event.stopPropagation()">
+          <div class="story-viewer__bars" aria-hidden="true">
+            @for (item of stories; track $index) {
+              <span class="story-viewer__bar">
+                <span
+                  class="story-viewer__bar-fill"
+                  [style.width.%]="$index < index ? 100 : $index === index ? progress * 100 : 0"
+                ></span>
+              </span>
+            }
+          </div>
+
+          <div class="story-viewer__head">
+            <span class="story-viewer__avatar" aria-hidden="true">{{ current.initials }}</span>
+            <span class="story-viewer__who">
+              <strong>{{ current.name }}</strong>
+              <small>{{ current.time }} · {{ current.views }}</small>
+            </span>
+            @if (isVideo) {
+              <button
+                type="button"
+                class="story-viewer__icon-btn"
+                [attr.aria-label]="muted ? 'Activar sonido' : 'Silenciar'"
+                [title]="muted ? 'Activar sonido' : 'Silenciar'"
+                (click)="toggleMute()"
+              >
+                <app-icon [name]="muted ? 'volume-off' : 'volume'" [size]="18" />
+              </button>
+            }
+            <button
+              type="button"
+              class="story-viewer__icon-btn"
+              aria-label="Cerrar historias"
+              title="Cerrar"
+              (click)="close()"
+            >
+              <app-icon name="close" [size]="18" />
+            </button>
+          </div>
+        </header>
+
+        @if (paused && !confirmDelete && !mediaFailed) {
+          <span class="story-viewer__paused" aria-hidden="true">
+            <app-icon name="pause" [size]="17" />
+          </span>
+        }
+
+        @if (mediaFailed) {
+          <div class="story-viewer__failed" role="alert" (pointerdown)="$event.stopPropagation()">
+            <p>No pudimos reproducir este contenido.</p>
+            <button type="button" (click)="retryMedia()">
+              <app-icon name="rotate" [size]="15" />
+              Reintentar
+            </button>
+          </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="story-viewer__nav story-viewer__nav--prev"
+        aria-label="Historia anterior"
+        title="Anterior"
+        [disabled]="stories.length < 2"
+        (click)="prev()"
+      >
+        <app-icon name="chevron-left" [size]="22" />
+      </button>
+      <button
+        type="button"
+        class="story-viewer__nav story-viewer__nav--next"
+        aria-label="Historia siguiente"
+        title="Siguiente"
+        [disabled]="stories.length < 2"
+        (click)="next()"
+      >
+        <app-icon name="chevron-right" [size]="22" />
+      </button>
+
+      <footer class="story-viewer__foot">
+        @if (current.own) {
+          @if (confirmDelete) {
+            <div class="story-viewer__confirm" role="alertdialog" aria-label="Confirmar eliminación">
+              <span>¿Eliminar esta historia?</span>
+              <button type="button" class="story-viewer__action" (click)="cancelDelete()">Cancelar</button>
+              <button type="button" class="story-viewer__action story-viewer__action--danger" (click)="confirmRemove()">
+                Eliminar
+              </button>
+            </div>
+          } @else {
+            <div class="story-viewer__own">
+              <button type="button" class="story-viewer__action" (click)="requestEdit()">
+                <app-icon name="edit" [size]="15" />
+                Editar
+              </button>
+              <button type="button" class="story-viewer__action" (click)="requestDelete()">
+                <app-icon name="trash" [size]="15" />
+                Eliminar
+              </button>
+            </div>
+          }
+        } @else {
+          <div class="story-viewer__network">
+            <button
+              type="button"
+              class="story-viewer__action"
+              [class.story-viewer__action--following]="current.following"
+              (click)="requestFollow()"
+            >
+              <app-icon [name]="current.following ? 'users' : 'plus'" [size]="15" />
+              {{ current.following ? 'Siguiendo' : 'Seguir' }}
+            </button>
+            <span class="story-viewer__hint">Mantén pulsado para pausar · Esc para cerrar</span>
+          </div>
+        }
+      </footer>
+    </div>
+  </div>
+}

@@ -1,0 +1,66 @@
+<div
+  class="crop"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="title"
+  (click)="cancelled.emit()"
+>
+  <div class="crop__modal" (click)="$event.stopPropagation()">
+    <header class="crop__head">
+      <h3 class="crop__title">{{ title }}</h3>
+      <div class="crop__tools">
+        <button type="button" class="crop__tool" aria-label="Rotar 90 grados" (click)="rotate()">
+          <app-icon name="rotate" [size]="17" />
+        </button>
+        <button type="button" class="crop__tool" aria-label="Restablecer" (click)="reset()">
+          <app-icon name="rotate-ccw" [size]="17" />
+        </button>
+      </div>
+    </header>
+
+    <div
+      #stage
+      class="crop__stage"
+      [class.crop__stage--round]="round"
+      (mousedown)="startPan($event)"
+      (touchstart)="onTouchStart($event)"
+    >
+      @if (loaded && cropW > 0) {
+        <div class="crop__frame" [style.width.px]="cropW" [style.height.px]="cropH">
+          <img class="crop__img" [src]="objectUrl" alt="" draggable="false" [ngStyle]="imageStyle" />
+        </div>
+      } @else {
+        <p class="crop__loading">Cargando imagen…</p>
+      }
+    </div>
+
+    <div class="crop__zoom">
+      <button type="button" class="crop__tool crop__tool--sm" aria-label="Alejar" (click)="zoomOut()">
+        −
+      </button>
+      <input
+        #zoomSlider
+        class="crop__slider"
+        type="range"
+        [min]="minScale"
+        [max]="maxScale"
+        step="0.01"
+        [value]="scale"
+        (input)="onSlider(zoomSlider.value)"
+        aria-label="Nivel de zoom"
+      />
+      <button type="button" class="crop__tool crop__tool--sm" aria-label="Acercar" (click)="zoomIn()">
+        +
+      </button>
+    </div>
+
+    <p class="crop__hint">Arrastra para mover · rueda del mouse o control deslizante para zoom</p>
+
+    <div class="crop__actions">
+      <button type="button" class="crop__btn" (click)="cancelled.emit()">Cancelar</button>
+      <button type="button" class="crop__btn crop__btn--primary" (click)="capture()">
+        Guardar
+      </button>
+    </div>
+  </div>
+</div>

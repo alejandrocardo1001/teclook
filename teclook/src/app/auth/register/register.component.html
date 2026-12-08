@@ -1,0 +1,236 @@
+<app-auth-layout
+  eyebrow="Únete a Teclook"
+  headline="Crea tu cuenta y empieza a aprender hoy."
+  description="Solo necesitas un minuto. Sin tarjetas, sin compromisos: crea tu cuenta y explora el contenido gratis."
+>
+  <header class="head">
+    <h2 class="head__title">Empieza tu camino en Teclook</h2>
+    <p class="head__sub">Completa tus datos para registrarte en menos de un minuto.</p>
+  </header>
+
+  @if (notice) {
+    <div
+      class="alert"
+      [ngClass]="notice.type === 'success' ? 'alert--success' : 'alert--error'"
+      role="status"
+    >
+      <span aria-hidden="true">{{ notice.type === 'success' ? '✓' : '!' }}</span>
+      <span>
+        <strong>{{ notice.title }}</strong>
+        {{ notice.text }}
+        @if (notice.cta) {
+          <a routerLink="/feed" class="alert__cta">{{ notice.cta }}</a>
+        }
+      </span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <fieldset class="field roles" [class.roles--invalid]="invalid('role')">
+      <legend class="label">¿Cómo quieres registrarte?</legend>
+      <div class="roles__grid">
+        @for (role of roles; track role.value) {
+          <label class="role" [class.role--on]="f.role.value === role.value">
+            <input
+              type="radio"
+              class="role__input"
+              formControlName="role"
+              [value]="role.value"
+            />
+            <span class="role__icon" aria-hidden="true">
+              <app-icon [name]="role.icon" [size]="19" />
+            </span>
+            <span class="role__text">
+              <strong>{{ role.label }}</strong>
+              <small>{{ role.hint }}</small>
+            </span>
+          </label>
+        }
+      </div>
+      @if (invalid('role')) {
+        <p class="error">{{ errorFor('role') }}</p>
+      }
+    </fieldset>
+
+    @if (activeRole) {
+      <div class="grid-2">
+        @for (field of activeRoleFields; track field.key) {
+          <div class="field">
+            <label class="label" [for]="field.key">{{ field.label }}</label>
+            <input
+              class="input"
+              [id]="field.key"
+              type="text"
+              [formControlName]="field.key"
+              [placeholder]="field.placeholder ?? ''"
+              [class.input--invalid]="invalid(field.key)"
+            />
+            @if (invalid(field.key)) {
+              <p class="error">{{ errorFor(field.key) }}</p>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <div class="grid-2">
+      <div class="field">
+        <label class="label" for="reg-name">Nombre completo</label>
+        <input
+          id="reg-name"
+          class="input"
+          [class.input--invalid]="invalid('name')"
+          type="text"
+          formControlName="name"
+          placeholder="Ana Torres"
+          autocomplete="name"
+        />
+        @if (invalid('name')) {
+          <p class="error">{{ errorFor('name') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="label" for="reg-email">Correo electrónico</label>
+        <input
+          id="reg-email"
+          class="input"
+          [class.input--invalid]="invalid('email')"
+          type="email"
+          formControlName="email"
+          placeholder="tu@correo.com"
+          autocomplete="email"
+        />
+        @if (invalid('email')) {
+          <p class="error">{{ errorFor('email') }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label class="label" for="reg-password">Contraseña</label>
+        <div class="input-wrap">
+          <input
+            id="reg-password"
+            class="input"
+            [class.input--invalid]="invalid('password')"
+            [type]="hidePassword ? 'password' : 'text'"
+            formControlName="password"
+            placeholder="Mínimo 8 caracteres"
+            autocomplete="new-password"
+          />
+          <button
+            type="button"
+            class="input-eye"
+            (click)="hidePassword = !hidePassword"
+            [attr.aria-label]="hidePassword ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+            [attr.aria-pressed]="!hidePassword"
+          >
+            @if (hidePassword) {
+              <app-icon name="eye" [size]="19" />
+            } @else {
+              <app-icon name="eye-off" [size]="19" />
+            }
+          </button>
+        </div>
+        @if (invalid('password')) {
+          <p class="error">{{ errorFor('password') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="label" for="reg-confirm">Confirmar contraseña</label>
+        <div class="input-wrap">
+          <input
+            id="reg-confirm"
+            class="input"
+            [class.input--invalid]="invalid('confirm')"
+            [type]="hideConfirm ? 'password' : 'text'"
+            formControlName="confirm"
+            placeholder="Repite tu contraseña"
+            autocomplete="new-password"
+          />
+          <button
+            type="button"
+            class="input-eye"
+            (click)="hideConfirm = !hideConfirm"
+            [attr.aria-label]="hideConfirm ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+            [attr.aria-pressed]="!hideConfirm"
+          >
+            @if (hideConfirm) {
+              <app-icon name="eye" [size]="19" />
+            } @else {
+              <app-icon name="eye-off" [size]="19" />
+            }
+          </button>
+        </div>
+        @if (invalid('confirm')) {
+          <p class="error">{{ errorFor('confirm') }}</p>
+        }
+      </div>
+    </div>
+
+    @if (f.password.value) {
+      <div class="meter">
+        <div class="meter__bars">
+          @for (bar of [1, 2, 3]; track bar) {
+            <span
+              class="meter__bar"
+              [class.meter__bar--on]="bar <= filledBars"
+              [class.meter__bar--weak]="strengthTone === 'weak' && bar <= filledBars"
+              [class.meter__bar--medium]="strengthTone === 'medium' && bar <= filledBars"
+              [class.meter__bar--strong]="strengthTone === 'strong' && bar <= filledBars"
+            ></span>
+          }
+        </div>
+        <span class="meter__label" [attr.data-tone]="strengthTone">
+          Seguridad: {{ strengthLabel }}
+        </span>
+      </div>
+    }
+
+    <div class="field">
+      <label class="check">
+        <input type="checkbox" formControlName="terms" />
+        <span class="check__box"></span>
+        <span>
+          Acepto los <a href="#">términos de servicio</a> y la
+          <a href="#">política de privacidad</a>.
+        </span>
+      </label>
+      @if (invalid('terms')) {
+        <p class="error">{{ errorFor('terms') }}</p>
+      }
+    </div>
+
+    <button class="btn btn--primary" type="submit" [disabled]="loading">
+      @if (loading) {
+        <span class="btn__spinner" aria-hidden="true"></span>
+        Creando tu cuenta...
+      } @else {
+        Crear cuenta
+      }
+    </button>
+
+    <div class="divider">o regístrate con</div>
+
+    <div class="socials">
+      <button class="btn btn--social" type="button">
+        <app-icon name="google" [size]="17" />
+        Google
+      </button>
+      <button class="btn btn--social" type="button">
+        <app-icon name="github" [size]="17" />
+        GitHub
+      </button>
+    </div>
+
+    <p class="switch">
+      ¿Ya tienes cuenta?
+      <a routerLink="/auth/login" class="link-strong">Inicia sesión</a>
+    </p>
+
+    <a routerLink="/feed" class="explore">Volver a la página principal</a>
+  </form>
+</app-auth-layout>

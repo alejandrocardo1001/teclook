@@ -1,0 +1,234 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="msg">
+      @if (error) {
+        <p class="msg__alert" role="alert">{{ error }}</p>
+      }
+
+      <div class="msg__shell">
+        <section class="inbox" aria-label="Conversaciones">
+          <div class="inbox__search">
+            <app-icon name="search" [size]="15" />
+            <input
+              type="search"
+              placeholder="Buscar en tus chats..."
+              aria-label="Buscar conversaciones"
+              [(ngModel)]="search"
+              name="conversationSearch"
+            />
+          </div>
+
+          <div class="inbox__tabs" role="tablist" aria-label="Filtrar conversaciones por perfil">
+            @for (option of filterOptions; track option.key) {
+              <button
+                type="button"
+                role="tab"
+                class="inbox__tab"
+                [class.inbox__tab--on]="filter === option.key"
+                [attr.aria-selected]="filter === option.key"
+                [title]="option.label"
+                (click)="setFilter(option.key)"
+              >
+                <app-icon [name]="option.icon" [size]="13" />
+                <span>{{ option.shortLabel }}</span>
+                <span class="inbox__tab-count">{{ option.count }}</span>
+              </button>
+            }
+          </div>
+
+          <div class="inbox__scroll">
+            @if (loading) {
+              <p class="inbox__state">Cargando conversaciones…</p>
+            } @else {
+              @for (group of conversationGroups; track group.key) {
+                <p class="inbox__group">
+                  <span class="inbox__group-dot inbox__group-dot--{{ group.key }}"></span>
+                  {{ group.label }}
+                  <span class="inbox__group-count">{{ group.conversations.length }}</span>
+                </p>
+
+                @for (conversation of group.conversations; track conversation.id) {
+                  <button
+                    type="button"
+                    class="conv"
+                    [class.conv--on]="conversation.id === activeId"
+                    (click)="select(conversation)"
+                  >
+                    <span class="conv__avatar">{{ conversation.peer.initials }}</span>
+                    <span class="conv__body">
+                      <span class="conv__row">
+                        <strong>{{ conversation.peer.displayName }}</strong>
+                        <small>{{ conversationTime(conversation) }}</small>
+                      </span>
+                      <span class="conv__role">{{ conversation.peer.roleLabel }}</span>
+                      <span class="conv__preview">
+                        @if (conversation.lastMessageSenderId === conversation.peer.id) {
+                          {{ conversation.lastMessage }}
+                        } @else if (conversation.lastMessage) {
+                          <span class="conv__you">Tú:</span> {{ conversation.lastMessage }}
+                        } @else {
+                          <em>Inicia la conversación</em>
+                        }
+                      </span>
+                    </span>
+                    @if (conversation.unread > 0) {
+                      <span class="conv__badge">{{ conversation.unread > 9 ? '9+' : conversation.unread }}</span>
+                    }
+                  </button>
+                }
+              } @empty {
+                <p class="inbox__state">
+                  No hay conversaciones en esta categoría. Usa “Nuevo mensaje” para iniciar una.
+                </p>
+              }
+            }
+          </div>
+        </section>
+
+        <section class="chat" aria-label="Conversación">
+          @if (activeConversation; as conv) {
+            <header class="chat__head">
+              <span class="chat__avatar">{{ conv.peer.initials }}</span>
+              <span class="chat__who">
+                <strong>{{ conv.peer.displayName }}</strong>
+                <small>
+                  {{ conv.peer.roleLabel }}
+                  @if (conv.peer.sub) {
+                    · {{ conv.peer.sub }}
+                  }
+                </small>
+              </span>
+            </header>
+
+            <div class="chat__thread" #thread>
+              @if (loadingMessages) {
+                <p class="chat__state">Cargando mensajes…</p>
+              } @else {
+                @for (message of messages; track message.id) {
+                  <div class="bubble" [class.bubble--own]="message.own">
+                    @if (!message.own) {
+                      <span class="bubble__avatar">{{ message.senderInitials }}</span>
+                    }
+                    <div class="bubble__body">
+                      <p>{{ message.body }}</p>
+                      <span class="bubble__time">{{ message.time }}</span>
+                    </div>
+                  </div>
+                } @empty {
+                  <div class="chat__empty">
+                    <app-icon name="chat" [size]="28" />
+                    <p>Aún no hay mensajes con {{ conv.peer.displayName }}.</p>
+                    <small>Escribe el primero para romper el hielo.</small>
+                  </div>
+                }
+              }
+            </div>
+
+            <form class="chat__composer" (ngSubmit)="send()">
+              <textarea
+                name="draft"
+                rows="1"
+                placeholder="Escribe un mensaje..."
+                aria-label="Escribe un mensaje"
+                [(ngModel)]="draft"
+                (keydown)="onComposerKeydown($event)"
+              ></textarea>
+              <button
+                type="submit"
+                class="chat__send"
+                [disabled]="!draft.trim() || sending"
+                aria-label="Enviar mensaje"
+              >
+                <app-icon name="send" [size]="18" />
+              </button>
+            </form>
+          } @else {
+            <div class="chat__placeholder">
+              <span class="chat__placeholder-ic">
+                <app-icon name="chat" [size]="34" />
+              </span>
+              <h2>Selecciona una conversación</h2>
+              <p>Elige un chat de la lista para ver los mensajes y responder.</p>
+            </div>
+          }
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+@if (newChatOpen) {
+  <div class="modal" (click)="closeNewChat()">
+    <div class="newchat" role="dialog" aria-modal="true" aria-label="Nuevo mensaje" (click)="$event.stopPropagation()">
+      <header class="newchat__head">
+        <div>
+          <h2>Nuevo mensaje</h2>
+          <p>Elige con quién quieres conversar. Los chats se agrupan por perfil.</p>
+        </div>
+        <button type="button" class="newchat__close" aria-label="Cerrar" (click)="closeNewChat()">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </header>
+
+      <div class="newchat__search">
+        <app-icon name="search" [size]="15" />
+        <input
+          type="search"
+          placeholder="Buscar personas de tu red..."
+          aria-label="Buscar personas"
+          [(ngModel)]="newChatSearch"
+          name="newChatSearch"
+        />
+      </div>
+
+      @if (newChatError) {
+        <p class="newchat__alert" role="alert">{{ newChatError }}</p>
+      }
+
+      <div class="newchat__list">
+        @if (newChatLoading) {
+          <p class="newchat__state">Cargando personas de tu red…</p>
+        } @else {
+          @for (group of newChatGroups; track group.key) {
+            <p class="newchat__group">
+              <span class="inbox__group-dot inbox__group-dot--{{ group.key }}"></span>
+              {{ group.label }}
+            </p>
+            @for (user of group.users; track user.id) {
+              <button
+                type="button"
+                class="person"
+                [disabled]="startingId === user.id"
+                (click)="startChat(user)"
+              >
+                <span class="person__avatar">{{ user.initials }}</span>
+                <span class="person__body">
+                  <strong>{{ user.displayName }}</strong>
+                  <small>
+                    {{ user.roleLabel }}
+                    @if (user.sub) {
+                      <span>· {{ user.sub }}</span>
+                    }
+                  </small>
+                </span>
+                <span class="person__cta">
+                  @if (startingId === user.id) {
+                    Abriendo…
+                  } @else {
+                    <app-icon name="chat" [size]="15" />
+                  }
+                </span>
+              </button>
+            }
+          } @empty {
+            <p class="newchat__state">No encontramos personas con ese criterio.</p>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

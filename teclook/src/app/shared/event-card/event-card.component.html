@@ -1,0 +1,80 @@
+<article
+  class="event-card"
+  [class.event-card--compact]="compact"
+  [class.event-card--past]="isPast"
+  [class]="'event-card--' + cover"
+>
+  <figure class="event-card__media">
+    <span class="event-card__date">{{ date(event.startsAt) }}</span>
+    <div class="event-card__flags">
+      @if (event.isMine) {
+        <span class="event-card__flag event-card__flag--mine">Organizo</span>
+      } @else if (event.isAttending) {
+        <span class="event-card__flag event-card__flag--going">Asistiré</span>
+      }
+      @if (isPast) {
+        <span class="event-card__flag event-card__flag--past">Finalizado</span>
+      }
+    </div>
+    <app-icon name="calendar" [size]="compact ? 48 : 72" />
+  </figure>
+
+  <div class="event-card__body">
+    <div class="event-card__topline">
+      <span class="event-card__modality">
+        <app-icon [name]="event.modality === 'Virtual' ? 'video' : 'pin'" [size]="13" />
+        {{ event.modality }}
+      </span>
+      <span class="event-card__organizer">{{ event.ownerName }}</span>
+    </div>
+
+    <h3 class="event-card__title">
+      <a [routerLink]="['/events', event.id]" [queryParams]="{ returnUrl: returnUrl }">{{ event.title }}</a>
+    </h3>
+
+    <p class="event-card__meta">
+      <app-icon name="clock" [size]="15" />
+      {{ schedule(event.startsAt, event.endsAt) }}
+      <app-icon name="pin" [size]="15" />
+      {{ event.location }}
+    </p>
+
+    <p class="event-card__summary">{{ event.summary }}</p>
+
+    <footer class="event-card__foot">
+      <span class="event-card__count">
+        <app-icon name="users" [size]="15" />
+        {{ event.attendeeCount }} asistentes
+      </span>
+      <div class="event-card__actions">
+        @if (event.isMine) {
+          <a
+            class="event-card__btn"
+            [routerLink]="['/events', event.id, 'editar']"
+            [queryParams]="{ returnUrl: returnUrl }"
+          >
+            <app-icon name="edit" [size]="14" />
+            Editar
+          </a>
+        } @else if (!compact) {
+          <button
+            type="button"
+            class="event-card__btn"
+            (click)="attend.emit(event)"
+          >
+            <app-icon [name]="event.isAttending ? 'close' : 'plus'" [size]="14" />
+            {{ event.isAttending ? 'No asistiré' : 'Asistir' }}
+          </button>
+        }
+        <a
+          class="event-card__btn"
+          [routerLink]="['/events', event.id]"
+          [queryParams]="{ returnUrl: returnUrl }"
+        >
+          <app-icon name="eye" [size]="14" />
+          Ver detalle
+        </a>
+      </div>
+    </footer>
+  </div>
+</article>

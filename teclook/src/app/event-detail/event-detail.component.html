@@ -1,0 +1,233 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="event">
+      @if (loading()) {
+        <section class="event__state" aria-live="polite">
+          <span class="event__spinner" aria-hidden="true"></span>
+          <h1>Cargando el evento…</h1>
+        </section>
+      } @else {
+        @if (event(); as event) {
+          <a class="event__back" [routerLink]="backRoute()" [queryParams]="backParams()">
+            <app-icon name="back" [size]="16" />
+            {{ backLabel() }}
+          </a>
+
+          <section class="event__cover" [class]="'event__cover--' + event.coverIndex" aria-labelledby="event-title">
+            <div class="event__cover-shade" aria-hidden="true"></div>
+            <div class="event__cover-body">
+              <span class="event__section-label">Portada del evento</span>
+              <div class="event__cover-tags">
+                <span class="event__cover-tag">{{ event.modality }}</span>
+                @if (event.isMine) {
+                  <span class="event__cover-tag event__cover-tag--mine">Organizo este evento</span>
+                } @else if (event.isAttending) {
+                  <span class="event__cover-tag event__cover-tag--going">Asistiré</span>
+                }
+                @if (isPast()) {
+                  <span class="event__cover-tag event__cover-tag--past">Finalizado</span>
+                }
+              </div>
+              <h1 id="event-title" class="event__cover-title">{{ event.title }}</h1>
+              <p class="event__cover-summary">{{ event.summary }}</p>
+            </div>
+          </section>
+
+          <div class="event__layout">
+            <div class="event__info">
+              <section class="event__block" aria-label="Ficha del evento">
+                <div class="event__block-head">
+                  <div>
+                    <span class="event__section-label">Datos principales</span>
+                    <h2 class="event__block-title">Ficha del evento</h2>
+                  </div>
+                  <span class="event__modality-tag">{{ event.modality }}</span>
+                </div>
+                <ul class="event__data">
+                  <li class="event__data-row">
+                    <span class="event__data-ic" aria-hidden="true"><app-icon name="calendar" [size]="16" /></span>
+                    <span class="event__data-key">Fecha</span>
+                    <span class="event__data-val">{{ longDate(event.startsAt) }}</span>
+                  </li>
+                  <li class="event__data-row">
+                    <span class="event__data-ic" aria-hidden="true"><app-icon name="clock" [size]="16" /></span>
+                    <span class="event__data-key">Horario</span>
+                    <span class="event__data-val">{{ schedule(event.startsAt, event.endsAt) }}</span>
+                  </li>
+                  <li class="event__data-row">
+                    <span class="event__data-ic" aria-hidden="true"><app-icon name="pin" [size]="16" /></span>
+                    <span class="event__data-key">Ubicación</span>
+                    <span class="event__data-val">{{ event.location }}</span>
+                  </li>
+                  <li class="event__data-row">
+                    <span class="event__data-ic" aria-hidden="true"><app-icon name="building" [size]="16" /></span>
+                    <span class="event__data-key">Dirección</span>
+                    <span class="event__data-val">{{ event.address || 'Por confirmar' }}</span>
+                  </li>
+                  <li class="event__data-row">
+                    <span class="event__data-ic" aria-hidden="true"><app-icon name="flag" [size]="16" /></span>
+                    <span class="event__data-key">Referencia</span>
+                    <span class="event__data-val">{{ event.landmark || 'A la entrada del recinto' }}</span>
+                  </li>
+                  <li class="event__data-row">
+                    <span class="event__data-ic" aria-hidden="true"><app-icon name="user" [size]="16" /></span>
+                    <span class="event__data-key">Organiza</span>
+                    <span class="event__data-val">{{ event.ownerName }}</span>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="event__block" aria-label="Sobre el evento">
+                <span class="event__section-label">Descripción</span>
+                <h2 class="event__block-title">Sobre el evento</h2>
+                <p class="event__block-text">{{ event.description }}</p>
+              </section>
+
+              <section class="event__block" aria-labelledby="event-protocol">
+                <div class="event__block-head">
+                  <div>
+                    <span class="event__section-label">Agenda y secuencias</span>
+                    <h2 id="event-protocol" class="event__block-title">Protocolo secuencial</h2>
+                  </div>
+                  <span class="event__count-chip">{{ event.agenda.length }} pasos</span>
+                </div>
+                @if (event.agenda.length) {
+                  <ol class="event__agenda">
+                    @for (step of event.agenda; track $index) {
+                      <li class="event__agenda-item">
+                        <span class="event__agenda-step">{{ $index + 1 }}</span>
+                        <span class="event__agenda-time">{{ step.time }}</span>
+                        <div class="event__agenda-body">
+                          <h3>{{ step.title }}</h3>
+                          <p>{{ step.detail }}</p>
+                        </div>
+                      </li>
+                    }
+                  </ol>
+                } @else {
+                  <p class="event__empty">El protocolo de este evento se publicará próximamente.</p>
+                }
+              </section>
+
+              @if (event.sponsors.length) {
+                <section class="event__block" aria-label="Patrocinadores y partners">
+                  <span class="event__section-label">Alianzas</span>
+                  <h2 class="event__block-title">Patrocinadores y partners</h2>
+                  <div class="event__sponsors">
+                    @for (sponsor of event.sponsors; track $index) {
+                      <div class="event__sponsor">
+                        <span class="event__sponsor-logo" aria-hidden="true">{{ sponsor.initials }}</span>
+                        <div>
+                          <strong>{{ sponsor.name }}</strong>
+                          <small>{{ sponsor.tier }}</small>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </section>
+              }
+
+              <section class="event__block event__attendees" aria-labelledby="event-attendees">
+                <div class="event__block-head">
+                  <div>
+                    <span class="event__section-label">Confirmaciones</span>
+                    <h2 id="event-attendees" class="event__block-title">Registro de asistentes</h2>
+                  </div>
+                  <span class="event__count-chip">{{ event.attendeeCount }} registrados</span>
+                </div>
+                @if (event.participants.length) {
+                  <ul class="event__attendee-grid">
+                    @for (person of event.participants; track person.id) {
+                      <li class="event__attendee-row">
+                        <span class="event__attendee-avatar">{{ person.initials }}</span>
+                        <span class="event__attendee-name">{{ person.name }}</span>
+                      </li>
+                    }
+                  </ul>
+                  @if (event.attendeeCount > event.participants.length) {
+                    <p class="event__attendee-more">
+                      + {{ event.attendeeCount - event.participants.length }} personas más registradas.
+                    </p>
+                  }
+                } @else {
+                  <p class="event__empty">Todavía no hay personas registradas. Sé la primera en apuntarte.</p>
+                }
+              </section>
+            </div>
+
+            <aside class="event__aside">
+              <div class="event__card event__card--actions">
+                <span class="event__section-label">Tu participación</span>
+                @if (isMine()) {
+                  <a
+                    class="event__manage"
+                    [routerLink]="['/events', event.id, 'editar']"
+                    [queryParams]="{ returnUrl: returnUrl() }"
+                  >
+                    <app-icon name="edit" [size]="16" />
+                    Editar evento
+                  </a>
+                  <a class="event__manage event__manage--ghost" routerLink="/events/dashboard">
+                    <app-icon name="chart" [size]="16" />
+                    Ver métricas del evento
+                  </a>
+                  <button
+                    type="button"
+                    class="event__manage event__manage--danger"
+                    [disabled]="busy()"
+                    (click)="removeEvent()"
+                  >
+                    <app-icon name="trash" [size]="16" />
+                    Eliminar evento
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="event__attend"
+                    [class.event__attend--on]="isAttending()"
+                    [disabled]="busy()"
+                    (click)="toggleAttend()"
+                  >
+                    <app-icon [name]="isAttending() ? 'close' : 'plus'" [size]="16" />
+                    {{ isAttending() ? 'No asistiré' : 'Asistir al evento' }}
+                  </button>
+                }
+              </div>
+
+              <div class="event__card event__card--mini">
+                <small>Fecha y horario</small>
+                <strong>{{ date(event.startsAt) }}</strong>
+                <span>{{ schedule(event.startsAt, event.endsAt) }}</span>
+              </div>
+
+              <div class="event__card event__card--mini">
+                <small>Lugar</small>
+                <strong>{{ event.location }}</strong>
+                <span>{{ event.address || 'Por confirmar' }}</span>
+              </div>
+
+              @if (event.capacity > 0) {
+                <div class="event__card event__card--mini">
+                  <small>Capacidad</small>
+                  <strong>{{ event.attendeeCount }} / {{ event.capacity }}</strong>
+                  <span>{{ event.capacity - event.attendeeCount > 0 ? 'Cupos disponibles' : 'Evento completo' }}</span>
+                </div>
+              }
+            </aside>
+          </div>
+        } @else {
+          <section class="event__state event__state--error" role="alert">
+            <app-icon name="calendar" [size]="36" />
+            <h1>Evento no encontrado</h1>
+            <p>{{ error() || 'El evento que buscas no existe o fue eliminado.' }}</p>
+            <button type="button" class="event__attend" (click)="goBack()">{{ backLabel() }}</button>
+          </section>
+        }
+      }
+    </main>
+  </div>
+</div>

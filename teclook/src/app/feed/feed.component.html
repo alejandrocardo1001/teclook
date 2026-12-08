@@ -1,0 +1,665 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="feed">
+      <header class="feed__head">
+        <h1 class="feed__title">Inicio</h1>
+        <p class="feed__sub">Sigue a tu red: eventos, capital y talento en un solo lugar.</p>
+      </header>
+
+      <section class="stories" aria-label="Historias">
+        <button type="button" class="story story--new" (click)="openStoryComposer()">
+          <span class="story__plus" aria-hidden="true">
+            <app-icon name="plus" [size]="16" />
+          </span>
+          <span class="story__text">
+            <strong>Crear historia</strong>
+            <small>Comparte un logro</small>
+          </span>
+        </button>
+
+        @for (story of stories; track story.id ?? story.name) {
+          <button
+            type="button"
+            class="story"
+            [class.story--seen]="story.seen"
+            [title]="story.own ? 'Abrir tu historia' : 'Abrir historia'"
+            (click)="openStory(story)"
+          >
+            <span
+              class="story__avatar-wrap"
+              [class.story__ring]="!story.seen"
+              aria-hidden="true"
+            >
+              <span class="story__avatar">{{ story.initials }}</span>
+              @if (story.own) {
+                <span class="story__edit">
+                  <app-icon name="edit" [size]="11" />
+                </span>
+              }
+              @if (!story.seen) {
+                <span class="story__dot"></span>
+              }
+            </span>
+            <span class="story__text">
+              <strong>{{ story.name }}</strong>
+              <small>{{ story.note }}</small>
+              <span class="story__meta">{{ story.time }} · {{ story.views }}</span>
+            </span>
+          </button>
+        }
+      </section>
+
+      <section class="feed__list">
+        @for (post of posts; track $index) {
+          <article class="post">
+            <header class="post__head">
+              <span class="post__avatar" aria-hidden="true">{{ post.initials }}</span>
+              <span class="post__meta">
+                <strong>{{ post.author }}</strong>
+                <small>{{ post.kind }} · {{ post.time }}</small>
+              </span>
+            </header>
+
+            <div class="post__body">
+              <div class="post__panel">
+                <figure class="post__media post__media--{{ post.mediaIndex }}">
+                @if (post.mediaIndex === 1) {
+                  <app-icon name="network" [size]="60" />
+                } @else if (post.mediaIndex === 2) {
+                  <app-icon name="chat" [size]="60" />
+                } @else {
+                  <app-icon name="briefcase" [size]="60" />
+                }
+              </figure>
+
+              <p class="post__text">{{ post.text }}</p>
+
+              @if (post.tags) {
+                <div class="post__tags">
+                  @for (tag of post.tags; track tag) {
+                    <span>{{ tag }}</span>
+                  }
+                </div>
+              }
+
+              <footer class="post__actions">
+                <button
+                  type="button"
+                  class="post__act"
+                  [class.post__act--on]="post.liked"
+                  (click)="toggleLike(post)"
+                >
+                  <span class="post__act-ic">
+                    <app-icon name="like" [size]="17" />
+                  </span>
+                  <span class="post__act-label">Me gusta</span>
+                  <span class="post__act-count">{{ post.likes }}</span>
+                </button>
+                <button type="button" class="post__act">
+                  <span class="post__act-ic">
+                    <app-icon name="share" [size]="17" />
+                  </span>
+                  <span class="post__act-label">Compartir</span>
+                </button>
+              </footer>
+              </div>
+
+              <aside class="post__comments">
+              <p class="post__comments-title">Comentarios</p>
+              <div class="post__comments-list">
+                @for (c of post.comments; track $index) {
+                  <div class="post__comment">
+                    <span class="post__comment-avatar" aria-hidden="true">{{ c.initials }}</span>
+                    <div class="post__comment-body">
+                      <div class="post__comment-meta">
+                        <strong>{{ c.name }}</strong>
+                        <small>{{ c.time }}</small>
+                      </div>
+                      <p>{{ c.text }}</p>
+                    </div>
+                  </div>
+                }
+              </div>
+              <div class="post__comment-form">
+                <textarea
+                  rows="1"
+                  placeholder="Escribe un comentario…"
+                  [(ngModel)]="post.draft"
+                  aria-label="Escribe un comentario"
+                ></textarea>
+                <button type="button" (click)="addComment(post)">Comentar</button>
+              </div>
+              </aside>
+            </div>
+          </article>
+        }
+      </section>
+
+      @if (isLoading) {
+        <div class="feed__loader" role="status" aria-live="polite">
+          <span class="feed__loader-spinner" aria-hidden="true"></span>
+          <span>Cargando más publicaciones…</span>
+        </div>
+      }
+
+      @if (!hasMore) {
+        <p class="feed__end">No hay más publicaciones por ahora.</p>
+      }
+    </main>
+  </div>
+</div>
+
+@if (storyComposerOpen) {
+  <div class="story-modal" (click)="closeStoryComposer()">
+    <div
+      class="story-composer"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editingStory ? 'Editar historia' : 'Crear historia'"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="story-composer__head">
+        @if (storyStep === 'choose') {
+          <div>
+            <h2>{{ editingStory ? 'Editar historia' : 'Crear historia' }}</h2>
+            <p>Elige el tipo de historia que quieres compartir.</p>
+          </div>
+        } @else {
+          <div class="story-composer__head-main">
+            <button
+              type="button"
+              class="story-composer__back"
+              aria-label="Volver a los tipos de historia"
+              (click)="backToStoryKinds()"
+            >
+              <app-icon name="back" [size]="17" />
+            </button>
+            <div>
+              <h2>{{ storyStepTitle }}</h2>
+              <p>{{ storyStepSubtitle }}</p>
+            </div>
+          </div>
+          @if (editingStory) {
+            <span class="story-composer__editing">Editando</span>
+          }
+        }
+        <button type="button" class="story-composer__close" aria-label="Cerrar" (click)="closeStoryComposer()">
+          <app-icon name="close" [size]="17" />
+        </button>
+      </header>
+
+      @if (storyStep === 'choose') {
+        <div class="story-choose">
+          <button type="button" class="story-choice story-choice--text" (click)="chooseStoryKind('texto')">
+            <span class="story-choice__preview story-choice__preview--text">
+              <span class="story-choice__aa">Aa</span>
+              <span class="story-choice__line"></span>
+              <span class="story-choice__line story-choice__line--short"></span>
+            </span>
+            <span class="story-choice__body">
+              <strong>Historia de texto</strong>
+              <small>Fondo, color y tipografía</small>
+            </span>
+          </button>
+
+          <button type="button" class="story-choice story-choice--media" (click)="chooseStoryKind('media')">
+            <span class="story-choice__preview story-choice__preview--media">
+              <app-icon name="image" [size]="28" />
+              <span class="story-choice__video">
+                <app-icon name="video" [size]="17" />
+              </span>
+            </span>
+            <span class="story-choice__body">
+              <strong>Historia de foto o video</strong>
+              <small>Sube tu imagen o clip</small>
+            </span>
+          </button>
+        </div>
+
+        <footer class="story-composer__foot">
+          <span class="story-composer__note">Las historias desaparecen automáticamente a las 24 horas. {{ storyStorageLabel }}.</span>
+          <div class="story-composer__actions">
+            <button type="button" class="story-btn" (click)="closeStoryComposer()">Cancelar</button>
+          </div>
+        </footer>
+      } @else if (storyStep === 'texto') {
+        <div class="story-text-editor">
+          <div class="story-text-stage" [style.background]="storyBackgroundCss">
+            <div class="story-text-stage__top">
+              @if (profileAvatar) {
+                <img class="story-preview__avatar story-preview__avatar--img" [src]="profileAvatar" alt="" />
+              } @else {
+                <span class="story-preview__avatar">{{ profile.initials }}</span>
+              }
+              <span class="story-preview__name">{{ profile.displayName }}</span>
+              <span class="story-preview__time">Ahora</span>
+            </div>
+
+            <div class="story-text-stage__center">
+              <textarea
+                class="story-text-stage__input"
+                [class.story-text-stage__input--display]="storyDraft.fontStyle === 'display'"
+                [class.story-text-stage__input--body]="storyDraft.fontStyle === 'body'"
+                [style.color]="storyTextColor"
+                rows="4"
+                maxlength="180"
+                placeholder="Escribe algo…"
+                aria-label="Texto de la historia"
+                [(ngModel)]="storyDraft.caption"
+                [ngModelOptions]="{ standalone: true }"
+              ></textarea>
+            </div>
+
+            <div class="story-text-stage__foot">
+              <span>Visible 24 h</span>
+              <span class="story-preview__vis">{{ storyVisibilityLabel }}</span>
+            </div>
+          </div>
+
+          <div class="story-text-tools">
+            <div class="story-color-picker">
+              <div class="story-color-head">
+                <span class="story-field__label">Colores</span>
+                <span class="story-color-active">{{ storyColorTargetLabel }}</span>
+              </div>
+
+              <div class="story-color-target" role="group" aria-label="Color activo">
+                <button
+                  type="button"
+                  class="story-target story-target--primary"
+                  [class.story-target--on]="storyColorTarget === 'a'"
+                  title="Color principal"
+                  (click)="selectStoryColorTarget('a')"
+                >
+                  <span class="story-target__dot" [style.background]="storyColorA"></span>
+                  Principal
+                </button>
+                <button
+                  type="button"
+                  class="story-target story-target--secondary"
+                  [class.story-target--on]="storyColorTarget === 'b'"
+                  title="Color secundario"
+                  (click)="selectStoryColorTarget('b')"
+                >
+                  <span class="story-target__dot" [style.background]="storyColorB"></span>
+                  Secundario
+                </button>
+                <button
+                  type="button"
+                  class="story-target story-target--text"
+                  [class.story-target--on]="storyColorTarget === 'text'"
+                  title="Color del texto"
+                  (click)="selectStoryColorTarget('text')"
+                >
+                  <span class="story-target__dot" [style.background]="storyTextColor"></span>
+                  Texto
+                </button>
+              </div>
+
+              <div class="story-wheel-wrap">
+                <div
+                  class="story-color-wheel"
+                  role="group"
+                  aria-label="Rueda de colores"
+                  [style.background-image]="storyWheelCss"
+                  (pointerdown)="onStoryWheelDown($event)"
+                  (pointermove)="onStoryWheelMove($event)"
+                  (pointerup)="onStoryWheelUp($event)"
+                  (pointercancel)="onStoryWheelUp($event)"
+                  (pointerleave)="onStoryWheelUp($event)"
+                >
+                  @for (marker of storyColorMarkers; track marker.key) {
+                    <span
+                      class="story-wheel__marker"
+                      [class.story-wheel__marker--on]="storyColorTarget === marker.key"
+                      [class.story-wheel__marker--light]="marker.light"
+                      [style.left.%]="marker.left"
+                      [style.top.%]="marker.top"
+                      [style.background]="marker.color"
+                    >{{ marker.label }}</span>
+                  }
+                </div>
+              </div>
+
+              <div class="story-color-foot">
+                @if (storyColorTarget === 'text' && storyDraft.text !== null) {
+                  <button type="button" class="story-color-reset" (click)="resetStoryTextColor()">Usar blanco</button>
+                }
+              </div>
+            </div>
+
+            <div class="story-text-options">
+              <div class="story-tool">
+                <span class="story-field__label">Estilo</span>
+                <div class="story-segment">
+                  <button
+                    type="button"
+                    [class.story-segment--on]="storyDraft.fontStyle === 'display'"
+                    (click)="selectStoryFont('display')"
+                  >
+                    Impacto
+                  </button>
+                  <button
+                    type="button"
+                    [class.story-segment--on]="storyDraft.fontStyle === 'body'"
+                    (click)="selectStoryFont('body')"
+                  >
+                    Clásica
+                  </button>
+                </div>
+              </div>
+
+              <div class="story-tool">
+                <span class="story-field__label">Visibilidad</span>
+                <div class="story-segment">
+                  <button
+                    type="button"
+                    [class.story-segment--on]="storyDraft.visibility === 'publico'"
+                    (click)="storyDraft.visibility = 'publico'"
+                  >
+                    Público
+                  </button>
+                  <button
+                    type="button"
+                    [class.story-segment--on]="storyDraft.visibility === 'red'"
+                    (click)="storyDraft.visibility = 'red'"
+                  >
+                    Mi red
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="story-text-meta">
+              @if (storyError) {
+                <p class="story-field__error">{{ storyError }}</p>
+              }
+              <span class="story-field__count">{{ storyDraft.caption.length }}/180</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="story-composer__foot">
+          <span class="story-composer__note">Las historias desaparecen automáticamente a las 24 horas. {{ storyStorageLabel }}.</span>
+          <div class="story-composer__actions">
+            <button type="button" class="story-btn" (click)="closeStoryComposer()">Cancelar</button>
+            <button
+              type="button"
+              class="story-btn story-btn--primary"
+              [disabled]="!canPublishStory"
+              (click)="publishStory()"
+            >
+              <app-icon [name]="editingStory ? 'edit' : 'plus'" [size]="15" />
+              {{ storyPublishing ? 'Guardando…' : storySubmitLabel }}
+            </button>
+          </div>
+        </footer>
+      } @else {
+        <div class="story-media-editor">
+          <div class="story-media-preview">
+            <div class="story-preview story-preview--image">
+              @if (storyCameraActive) {
+                <video
+                  #storyCameraVideo
+                  class="story-preview__img story-preview__img--live"
+                  autoplay
+                  muted
+                  playsinline
+                ></video>
+              } @else if (storyMedia) {
+                @if (storyMedia.kind === 'video') {
+                  <video
+                    class="story-preview__img"
+                    [src]="storyMedia.src"
+                    autoplay
+                    muted
+                    loop
+                    playsinline
+                  ></video>
+                } @else {
+                  <img class="story-preview__img" [src]="storyMedia.src" alt="Vista previa de la historia" />
+                }
+              } @else {
+                <div class="story-media-empty">
+                  <app-icon name="image" [size]="32" />
+                  <span>Tu foto o video aquí</span>
+                </div>
+              }
+
+              @if (storyRecording) {
+                <span class="story-preview__rec" role="status">
+                  <span class="story-preview__rec-dot" aria-hidden="true"></span>
+                  REC {{ storyRecordingLabel }}
+                </span>
+              }
+
+              <div class="story-preview__top">
+                @if (profileAvatar) {
+                  <img class="story-preview__avatar story-preview__avatar--img" [src]="profileAvatar" alt="" />
+                } @else {
+                  <span class="story-preview__avatar">{{ profile.initials }}</span>
+                }
+                <span class="story-preview__name">{{ profile.displayName }}</span>
+                <span class="story-preview__time">Ahora</span>
+              </div>
+
+              @if (storyDraft.caption) {
+                <p class="story-preview__caption">{{ storyDraft.caption }}</p>
+              }
+
+              @if (storyDraft.link) {
+                <span class="story-preview__cta">
+                  <app-icon name="globe" [size]="13" />
+                  {{ storyDraft.link }}
+                </span>
+              }
+
+              <div class="story-preview__foot">
+                <span>Visible 24 h</span>
+                <span class="story-preview__vis">{{ storyVisibilityLabel }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="story-media-form">
+            <div class="story-field">
+              <span class="story-field__label">{{ storyCameraActive ? 'Cámara' : 'Foto o video' }}</span>
+              <input #storyMediaInput type="file" accept="image/*,video/*" hidden (change)="onStoryMedia($event)" />
+              @if (storyCameraActive) {
+                <div class="story-camera-live">
+                  <div class="story-camera-modes" role="group" aria-label="Modo de cámara">
+                    <button
+                      type="button"
+                      class="story-camera-modes__btn"
+                      [class.story-camera-modes__btn--on]="storyCameraMode === 'photo'"
+                      [disabled]="storyRecording"
+                      (click)="setStoryCameraMode('photo')"
+                    >
+                      Foto
+                    </button>
+                    <button
+                      type="button"
+                      class="story-camera-modes__btn"
+                      [class.story-camera-modes__btn--on]="storyCameraMode === 'video'"
+                      [disabled]="storyRecording"
+                      (click)="setStoryCameraMode('video')"
+                    >
+                      Video
+                    </button>
+                  </div>
+
+                  <span class="story-camera-status" [class.story-camera-status--rec]="storyRecording">
+                    @if (storyRecording) {
+                      <span class="story-camera-status__dot" aria-hidden="true"></span>
+                      REC {{ storyRecordingLabel }} / 01:00
+                    } @else {
+                      {{ storyCameraMode === 'video' ? 'Máx. 01:00' : 'Listo para capturar' }}
+                    }
+                  </span>
+
+                  <div class="story-camera-actions">
+                    @if (storyCameraMode === 'photo') {
+                      <button type="button" class="story-btn story-btn--primary" (click)="captureStoryPhoto()">
+                        <app-icon name="camera" [size]="15" />
+                        Tomar foto
+                      </button>
+                    } @else if (storyRecording) {
+                      <button type="button" class="story-btn story-btn--record" (click)="stopStoryVideo()">
+                        <span class="story-btn__stop" aria-hidden="true"></span>
+                        Detener
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="story-btn story-btn--primary"
+                        [disabled]="!canRecordStoryVideo"
+                        (click)="startStoryVideo()"
+                      >
+                        <app-icon name="video" [size]="15" />
+                        Grabar video
+                      </button>
+                    }
+                    <button type="button" class="story-btn" (click)="closeStoryCamera()">Cancelar</button>
+                  </div>
+
+                  @if (storyCameraNotice) {
+                    <p class="story-field__hint">{{ storyCameraNotice }}</p>
+                  }
+                </div>
+              } @else {
+                <div class="story-media-actions">
+                  <button
+                    type="button"
+                    class="story-upload"
+                    [class.story-upload--on]="!!storyMedia"
+                    [disabled]="storyMediaLoading"
+                    (click)="storyMediaInput.click()"
+                  >
+                    <span class="story-upload__icon">
+                      <app-icon [name]="storyMedia?.kind === 'video' ? 'video' : 'image'" [size]="20" />
+                    </span>
+                    <span class="story-upload__text">
+                      <strong>
+                        {{
+                          storyMediaLoading
+                            ? 'Procesando archivo…'
+                            : storyMedia
+                              ? storyMedia.name
+                              : 'Subir foto o video'
+                        }}
+                      </strong>
+                    </span>
+                    <span class="story-upload__action">
+                      {{ storyMediaLoading ? '…' : storyMedia ? 'Cambiar' : 'Elegir' }}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="story-camera"
+                    title="Abrir la cámara para foto o video"
+                    [disabled]="storyMediaLoading"
+                    (click)="openStoryCamera()"
+                  >
+                    <app-icon name="camera" [size]="20" />
+                    <span>Cámara</span>
+                  </button>
+                </div>
+              }
+              @if (storyMedia) {
+                <button type="button" class="story-field__remove" (click)="removeStoryMedia()">
+                  Quitar archivo
+                </button>
+              }
+              @if (storyCameraError) {
+                <p class="story-field__error">{{ storyCameraError }}</p>
+              }
+              @if (storyError) {
+                <p class="story-field__error">{{ storyError }}</p>
+              }
+            </div>
+
+            <div class="story-field">
+              <label class="story-field__label" for="story-media-caption">Mensaje (opcional)</label>
+              <textarea
+                id="story-media-caption"
+                rows="3"
+                maxlength="180"
+                placeholder="Añade un mensaje a tu historia…"
+                [(ngModel)]="storyDraft.caption"
+                [ngModelOptions]="{ standalone: true }"
+              ></textarea>
+              <span class="story-field__count">{{ storyDraft.caption.length }}/180</span>
+            </div>
+
+            <div class="story-field">
+              <label class="story-field__label" for="story-media-link">Enlace (opcional)</label>
+              <input
+                id="story-media-link"
+                type="url"
+                placeholder="https://tu-proyecto.com"
+                [(ngModel)]="storyDraft.link"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </div>
+
+            <div class="story-field">
+              <span class="story-field__label">Visibilidad</span>
+              <div class="story-segment">
+                <button
+                  type="button"
+                  [class.story-segment--on]="storyDraft.visibility === 'publico'"
+                  (click)="storyDraft.visibility = 'publico'"
+                >
+                  Público
+                </button>
+                <button
+                  type="button"
+                  [class.story-segment--on]="storyDraft.visibility === 'red'"
+                  (click)="storyDraft.visibility = 'red'"
+                >
+                  Mi red
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="story-composer__foot">
+          <span class="story-composer__note">Las historias desaparecen automáticamente a las 24 horas. {{ storyStorageLabel }}.</span>
+          <div class="story-composer__actions">
+            <button type="button" class="story-btn" (click)="closeStoryComposer()">Cancelar</button>
+            <button
+              type="button"
+              class="story-btn story-btn--primary"
+              [disabled]="!canPublishStory"
+              (click)="publishStory()"
+            >
+              <app-icon [name]="editingStory ? 'edit' : 'plus'" [size]="15" />
+              {{ storyPublishing ? 'Guardando…' : storySubmitLabel }}
+            </button>
+          </div>
+        </footer>
+      }
+    </div>
+  </div>
+}
+
+@if (storyViewerOpen && stories.length) {
+  <app-story-viewer
+    [stories]="stories"
+    [startIndex]="storyViewerIndex"
+    (closed)="closeStoryViewer()"
+    (viewed)="onStoryViewed($event)"
+    (follow)="toggleStoryFollow($event)"
+    (edit)="editStoryFromViewer($event)"
+    (remove)="removeStoryFromViewer($event)"
+  ></app-story-viewer>
+}
+
+@if (storyToast) {
+  <div class="story-toast" role="status">{{ storyToast }}</div>
+}

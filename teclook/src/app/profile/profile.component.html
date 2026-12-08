@@ -1,0 +1,406 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="profile">
+      <section class="profile__hero">
+        <div class="profile__cover">
+          @if (coverImage) {
+            <img [src]="coverImage" alt="Portada de perfil" />
+          }
+          <button type="button" class="profile__img-btn profile__img-btn--cover" (click)="pickCover()">
+            <app-icon name="camera" [size]="15" />
+            Cambiar portada
+          </button>
+        </div>
+        <input type="file" accept="image/*" hidden #coverInput (change)="onImageChange($event, 'cover')" />
+        <div class="profile__main">
+          <div class="profile__avatar-wrap">
+            <div class="profile__avatar">
+              @if (profileImage) {
+                <img [src]="profileImage" alt="Foto de perfil" />
+              } @else {
+                <span class="profile__avatar-initials">{{ profile.initials }}</span>
+              }
+            </div>
+            <button
+              type="button"
+              class="profile__img-btn profile__img-btn--avatar"
+              aria-label="Cambiar foto de perfil"
+              title="Cambiar foto de perfil"
+              (click)="pickAvatar()"
+            >
+              <app-icon name="camera" [size]="15" />
+            </button>
+          </div>
+          <input type="file" accept="image/*" hidden #avatarInput (change)="onImageChange($event, 'avatar')" />
+          <div class="profile__identity">
+            <h1 class="profile__name">{{ profile.displayName }}</h1>
+            <p class="profile__role">{{ profile.roleLabel }}</p>
+            @if (profile.headline) {
+              <p class="profile__headline">{{ profile.headline }}</p>
+            }
+            @if (profile.company || profile.location) {
+              <p class="profile__meta">
+                @if (profile.company) {
+                  <span>{{ profile.company }}</span>
+                }
+                @if (profile.company && profile.location) {
+                  <span class="profile__meta-dot" aria-hidden="true">·</span>
+                }
+                @if (profile.location) {
+                  <span>{{ profile.location }}</span>
+                }
+              </p>
+            }
+            <div class="profile__stats">
+              <span><strong>{{ followers }}</strong> Seguidores</span>
+              <span><strong>{{ following }}</strong> Seguidos</span>
+              <span><strong>{{ posts.length }}</strong> Publicaciones</span>
+            </div>
+          </div>
+          <div class="profile__actions">
+            @if (isOwnProfile) {
+              <button type="button" class="profile__btn profile__btn--primary" routerLink="/profile/editar">
+                Editar perfil
+              </button>
+            } @else {
+              <button type="button" class="profile__btn profile__btn--primary">Conectar</button>
+              <button type="button" class="profile__btn">Mensaje</button>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="profile__bio">
+        <p>{{ bio }}</p>
+
+        @if (skills.length) {
+          <ul class="profile__skills">
+            @for (skill of skills; track skill) {
+              <li class="profile__skill">{{ skill }}</li>
+            }
+          </ul>
+        }
+      </section>
+
+      <nav class="profile__tabs" aria-label="Secciones del perfil">
+        <button
+          type="button"
+          class="profile__tab"
+          [class.profile__tab--active]="activeTab === 'posts'"
+          (click)="setTab('posts')"
+        >
+          Publicaciones
+        </button>
+        <button
+          type="button"
+          class="profile__tab"
+          [class.profile__tab--active]="activeTab === 'events'"
+          (click)="setTab('events')"
+        >
+          Eventos
+        </button>
+        <button
+          type="button"
+          class="profile__tab"
+          [class.profile__tab--active]="activeTab === 'social'"
+          (click)="setTab('social')"
+        >
+          Redes sociales
+        </button>
+      </nav>
+
+      @if (activeTab === 'posts') {
+        <section class="profile__panel" [class.profile__panel--in]="animating">
+          <header class="profile__panel-head">
+            <h2 class="profile__panel-title">Publicaciones</h2>
+          </header>
+
+          <div class="profile__grid">
+            @for (post of pagedPosts; track post.id) {
+              <article
+                class="profile__card"
+                role="button"
+                tabindex="0"
+                (click)="openPost(post)"
+                (keydown.enter)="openPost(post)"
+              >
+                <figure class="profile__card-media profile__card-media--{{ post.mediaIndex }}">
+                  <app-icon name="image" [size]="40" />
+                </figure>
+
+                <div class="profile__card-body">
+                  <h3 class="profile__card-title">{{ post.title }}</h3>
+                  <p class="profile__card-content">{{ post.content }}</p>
+                </div>
+
+                <footer class="profile__card-foot">
+                  <span class="profile__card-date">{{ post.date }}</span>
+                  <span class="profile__card-stats">
+                    <button
+                      type="button"
+                      class="profile__card-stat"
+                      [class.profile__card-stat--on]="post.liked"
+                      aria-label="Me gusta"
+                      (click)="toggleLike(post); $event.stopPropagation()"
+                    >
+                      <app-icon name="like" [size]="17" />
+                      {{ post.likes }}
+                    </button>
+                    <button
+                      type="button"
+                      class="profile__card-stat"
+                      aria-label="Comentarios"
+                      (click)="openPost(post); $event.stopPropagation()"
+                    >
+                      <app-icon name="chat" [size]="17" />
+                      {{ post.comments.length }}
+                    </button>
+                    <button
+                      type="button"
+                      class="profile__card-stat"
+                      aria-label="Compartir"
+                      (click)="$event.stopPropagation()"
+                    >
+                      <app-icon name="share" [size]="17" />
+                    </button>
+                  </span>
+                </footer>
+              </article>
+            }
+          </div>
+
+          @if (totalPages > 1) {
+            <nav class="profile__pagination" aria-label="Paginación de publicaciones">
+              <button
+                type="button"
+                class="profile__page-btn"
+                [disabled]="currentPage === 1"
+                aria-label="Página anterior"
+                (mousedown)="captureScroll($event)"
+                (click)="setPage(currentPage - 1)"
+              >
+                Anterior
+              </button>
+
+              @for (n of pages; track n) {
+                <button
+                  type="button"
+                  class="profile__page-btn profile__page-btn--num"
+                  [class.profile__page-btn--active]="currentPage === n"
+                  [attr.aria-current]="currentPage === n ? 'page' : null"
+                  (mousedown)="captureScroll($event)"
+                  (click)="setPage(n)"
+                >
+                  {{ n }}
+                </button>
+              }
+
+              <button
+                type="button"
+                class="profile__page-btn"
+                [disabled]="currentPage === totalPages"
+                aria-label="Página siguiente"
+                (mousedown)="captureScroll($event)"
+                (click)="setPage(currentPage + 1)"
+              >
+                Siguiente
+              </button>
+            </nav>
+          }
+        </section>
+      }
+
+      @if (activeTab === 'events') {
+        <section class="profile__section" [class.profile__section--in]="animating">
+          <header class="profile__events-head">
+            <div>
+              <h2 class="profile__panel-title">Mis eventos</h2>
+              <p class="profile__events-note">
+                Los eventos que organizas y los que asistirás, sincronizados con el catálogo de la red.
+              </p>
+            </div>
+            <div class="profile__events-links">
+              <a class="profile__events-cta" routerLink="/events/mine">
+                <app-icon name="calendar" [size]="16" />
+                Ver mi agenda
+              </a>
+              <a class="profile__events-cta" routerLink="/events/dashboard">
+                <app-icon name="chart" [size]="16" />
+                Métricas
+              </a>
+            </div>
+          </header>
+
+          <div class="profile__event-groups">
+            <section class="profile__event-group">
+              <h3 class="profile__group-title">
+                Organizo <span>{{ myEvents().length }}</span>
+              </h3>
+              @if (myEvents().length) {
+                <div class="profile__events">
+                  @for (event of myEvents(); track event.id) {
+                    <app-event-card [event]="event" [compact]="true" [returnUrl]="'/profile'" (attend)="toggleAttend($event)" />
+                  }
+                </div>
+              } @else {
+                <p class="profile__group-empty">
+                  Aún no organizas eventos.
+                  <a routerLink="/events/nuevo">Crear mi primer evento</a>
+                </p>
+              }
+            </section>
+
+            <section class="profile__event-group">
+              <h3 class="profile__group-title">
+                Asistiré <span>{{ attendingEvents().length }}</span>
+              </h3>
+              @if (attendingEvents().length) {
+                <div class="profile__events">
+                  @for (event of attendingEvents(); track event.id) {
+                    <app-event-card [event]="event" [compact]="true" [returnUrl]="'/profile'" (attend)="toggleAttend($event)" />
+                  }
+                </div>
+              } @else {
+                <p class="profile__group-empty">
+                  Aún no te has apuntado a ningún evento.
+                  <a routerLink="/events">Explorar el catálogo</a>
+                </p>
+              }
+            </section>
+          </div>
+        </section>
+      }
+
+      @if (activeTab === 'social') {
+        <section class="profile__section" [class.profile__section--in]="animating">
+          <div class="profile__socials">
+            @for (link of socialLinks; track link.name) {
+              <a [href]="link.url" class="profile__social-link" target="_blank" rel="noopener noreferrer">
+                <app-icon class="profile__social-icon" [name]="link.icon" [size]="20" />
+                <span class="profile__social-name">
+                  <span>{{ link.name }}</span>
+                  <small>{{ socialHandle(link.url) }}</small>
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    </main>
+  </div>
+
+  @if (selectedPost) {
+    <div class="modal" (click)="closePost()">
+      <article class="modal__panel post" (click)="$event.stopPropagation()">
+        <button type="button" class="modal__close" aria-label="Cerrar" (click)="closePost()">
+          <app-icon name="close" [size]="16" />
+        </button>
+
+        <header class="post__head">
+          <span class="post__avatar" aria-hidden="true">{{ profile.initials }}</span>
+          <span class="post__meta">
+            <strong>{{ profile.displayName }}</strong>
+            <small>{{ selectedPost.date }}</small>
+          </span>
+        </header>
+
+        <div class="post__body">
+          <div class="post__panel">
+            <figure class="post__media post__media--{{ selectedPost.mediaIndex }}">
+              @if (selectedPost.mediaIndex === 1) {
+                <app-icon name="network" [size]="84" />
+              } @else if (selectedPost.mediaIndex === 2) {
+                <app-icon name="chat" [size]="84" />
+              } @else {
+                <app-icon name="briefcase" [size]="84" />
+              }
+            </figure>
+
+            <div class="post__content">
+              <h3 class="post__title">{{ selectedPost.title }}</h3>
+              <p class="post__text">{{ selectedPost.content }}</p>
+
+              @if (selectedPost.tags.length) {
+                <div class="post__tags">
+                  @for (tag of selectedPost.tags; track tag) {
+                    <span>{{ tag }}</span>
+                  }
+                </div>
+              }
+            </div>
+
+            <footer class="post__actions">
+              <button
+                type="button"
+                class="post__act"
+                [class.post__act--on]="selectedPost.liked"
+                (click)="toggleLike(selectedPost)"
+              >
+                <span class="post__act-ic">
+                  <app-icon name="like" [size]="17" />
+                </span>
+                <span class="post__act-label">Me gusta</span>
+                <span class="post__act-count">{{ selectedPost.likes }}</span>
+              </button>
+              <button type="button" class="post__act">
+                <span class="post__act-ic">
+                  <app-icon name="chat" [size]="17" />
+                </span>
+                <span class="post__act-label">Comentar</span>
+              </button>
+              <button type="button" class="post__act">
+                <span class="post__act-ic">
+                  <app-icon name="share" [size]="17" />
+                </span>
+                <span class="post__act-label">Compartir</span>
+              </button>
+            </footer>
+          </div>
+
+          <aside class="post__comments">
+            <p class="post__comments-title">Comentarios</p>
+            <div class="post__comments-list">
+              @for (c of selectedPost.comments; track $index) {
+                <div class="post__comment">
+                  <span class="post__comment-avatar" aria-hidden="true">{{ c.initials }}</span>
+                  <div class="post__comment-body">
+                    <div class="post__comment-meta">
+                      <strong>{{ c.name }}</strong>
+                      <small>{{ c.time }}</small>
+                    </div>
+                    <p>{{ c.text }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="post__comment-form">
+              <textarea
+                rows="1"
+                placeholder="Escribe un comentario…"
+                [(ngModel)]="selectedPost.draft"
+                aria-label="Escribe un comentario"
+              ></textarea>
+              <button type="button" (click)="addComment(selectedPost)">Comentar</button>
+            </div>
+          </aside>
+        </div>
+      </article>
+    </div>
+  }
+
+  @if (cropOpen && cropFile) {
+    <app-image-crop
+      [file]="cropFile"
+      [title]="cropKind === 'cover' ? 'Ajustar portada' : 'Ajustar foto de perfil'"
+      [aspect]="cropKind === 'cover' ? 3.2 : 1"
+      [outputWidth]="cropKind === 'cover' ? 1600 : 720"
+      [round]="cropKind === 'avatar'"
+      (cropped)="onCropped($event)"
+      (cancelled)="closeCrop()"
+    />
+  }
+</div>

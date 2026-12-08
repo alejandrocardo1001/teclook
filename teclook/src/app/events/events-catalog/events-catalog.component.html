@@ -1,0 +1,109 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="catalog">
+      <header class="catalog__head">
+        <div class="catalog__head-main">
+          <span class="catalog__eyebrow">Comunidad Teclook</span>
+          <h1 class="catalog__title">Catálogo de eventos</h1>
+          <p class="catalog__subtitle">
+            Todos los encuentros de la red: charlas, demos, talleres, inversión y celebraciones.
+          </p>
+        </div>
+        <div class="catalog__head-actions">
+          <a class="catalog__link" routerLink="/events/mine">
+            <app-icon name="users" [size]="16" />
+            Mis eventos
+          </a>
+          <a class="catalog__create" routerLink="/events/nuevo">
+            <app-icon name="plus" [size]="16" />
+            Crear evento
+          </a>
+        </div>
+      </header>
+
+      <section class="catalog__filters" aria-label="Filtros de eventos">
+        <label class="catalog__search">
+          <app-icon name="search" [size]="18" />
+          <input
+            type="search"
+            name="q"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($any($event))"
+            placeholder="Buscar por evento, ciudad, organizador o aliado"
+            aria-label="Buscar eventos"
+          />
+        </label>
+
+        <label class="catalog__select">
+          <span>Modalidad</span>
+          <select name="modality" [ngModel]="modality()" (ngModelChange)="modality.set($any($event))">
+            <option value="">Todas</option>
+            @for (option of modalities; track option) {
+              <option [value]="option">{{ option }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="catalog__select">
+          <span>Ordenar</span>
+          <select name="sort" [ngModel]="sort()" (ngModelChange)="sort.set($any($event))">
+            <option value="date">Fecha más próxima</option>
+            <option value="popular">Más asistentes</option>
+          </select>
+        </label>
+
+        <button type="button" class="catalog__clear" (click)="clearFilters()">
+          Limpiar filtros
+        </button>
+      </section>
+
+      <div class="catalog__chips" aria-label="Filtrar por fecha">
+        @for (option of whenOptions; track option.key) {
+          <button
+            type="button"
+            class="catalog__chip"
+            [class.catalog__chip--active]="when() === option.key"
+            (click)="setWhen(option.key)"
+          >
+            {{ option.label }}
+          </button>
+        }
+        <span class="catalog__result-count">
+          {{ filteredEvents().length }} {{ filteredEvents().length === 1 ? 'resultado' : 'resultados' }}
+        </span>
+      </div>
+
+      @if (loading()) {
+        <div class="catalog__state" aria-live="polite">
+          <span class="catalog__spinner" aria-hidden="true"></span>
+          <h2>Cargando el catálogo…</h2>
+          <p>Estamos trayendo todos los eventos de la red.</p>
+        </div>
+      } @else if (error()) {
+        <div class="catalog__state catalog__state--error" role="alert">
+          <app-icon name="calendar" [size]="34" />
+          <h2>No pudimos cargar los eventos</h2>
+          <p>{{ error() }}</p>
+          <button type="button" class="catalog__retry" (click)="retry()">Reintentar</button>
+        </div>
+      } @else if (filteredEvents().length) {
+        <section class="catalog__grid" aria-label="Eventos disponibles">
+          @for (event of filteredEvents(); track event.id) {
+            <app-event-card [event]="event" (attend)="toggleAttend($event)" />
+          }
+        </section>
+      } @else {
+        <div class="catalog__state">
+          <app-icon name="search" [size]="34" />
+          <h2>No encontramos eventos con esos filtros</h2>
+          <p>Prueba con otra búsqueda o limpia los filtros para ver todo el catálogo.</p>
+          <button type="button" class="catalog__retry" (click)="clearFilters()">Ver todos los eventos</button>
+        </div>
+      }
+    </main>
+  </div>
+</div>

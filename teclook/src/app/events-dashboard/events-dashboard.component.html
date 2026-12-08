@@ -1,0 +1,507 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="dash">
+    <header class="dash__head">
+      <div class="dash__head-main">
+        <a class="dash__back" routerLink="/profile">
+          <app-icon name="back" [size]="16" />
+          Volver al perfil
+        </a>
+        <h1 class="dash__title">Dashboard de desempeño de eventos</h1>
+        <p class="dash__subtitle">
+          {{ totals.events }} {{ totals.events === 1 ? 'evento' : 'eventos' }} · {{ rangeLabel }} ·
+          datos de {{ profileName }}
+        </p>
+      </div>
+
+      <button type="button" class="dash__add" (click)="openModal()">
+        <app-icon name="plus" [size]="16" />
+        Añadir evento
+      </button>
+    </header>
+
+    <section class="range">
+      <div class="range__presets">
+        @for (preset of presets; track preset.key) {
+          <button
+            type="button"
+            class="range__chip"
+            [class.range__chip--active]="selectedKey === preset.key"
+            (click)="selectPreset(preset)"
+          >
+            {{ preset.label }}
+          </button>
+        }
+        <button
+          type="button"
+          class="range__chip"
+          [class.range__chip--active]="selectedKey === 'personalizado'"
+          (click)="setPeriod('personalizado')"
+        >
+          Personalizado
+        </button>
+      </div>
+
+      <div class="range__dates">
+        <app-date-picker
+          class="range__picker"
+          label="Desde"
+          [value]="draftFrom"
+          (valueChange)="draftFrom = $event"
+        />
+
+        <app-date-picker
+          class="range__picker"
+          label="Hasta"
+          [value]="draftTo"
+          [min]="draftFrom"
+          (valueChange)="draftTo = $event"
+        />
+
+        <button type="button" class="range__apply" [disabled]="!canApplyRange" (click)="applyRange()">
+          Aplicar
+        </button>
+        <button type="button" class="range__reset" (click)="resetRange()">Restablecer</button>
+      </div>
+
+      <p class="range__summary">
+        {{ periodLabel }} · {{ months.length }} {{ months.length === 1 ? 'mes' : 'meses' }} analizados ·
+        comparación contra el periodo previo
+      </p>
+    </section>
+
+    <section class="kpis">
+      @for (kpi of kpis; track kpi.label) {
+        <article class="kpi">
+          <p class="kpi__label">{{ kpi.label }}</p>
+          <p class="kpi__value">{{ kpi.value }}</p>
+
+          <div class="kpi__row">
+            @if (kpi.delta !== null) {
+              <span class="kpi__delta" [class.kpi__delta--up]="kpi.tone === 'up'" [class.kpi__delta--down]="kpi.tone === 'down'">
+                {{ kpi.delta >= 0 ? '+' : '' }}{{ kpi.delta | number: '1.1-1' }}{{ kpi.deltaUnit === 'pts' ? ' pts' : '%' }}
+              </span>
+              <span class="kpi__delta-note">{{ kpi.deltaLabel }}</span>
+            } @else {
+              <span class="kpi__delta kpi__delta--flat">—</span>
+              <span class="kpi__delta-note">sin periodo previo comparable</span>
+            }
+          </div>
+
+          <svg class="kpi__spark" viewBox="0 0 104 30" preserveAspectRatio="none" aria-hidden="true">
+            <path [attr.d]="sparkPath(kpi.spark)" />
+          </svg>
+
+          <p class="kpi__hint">{{ kpi.hint }}</p>
+        </article>
+      }
+    </section>
+
+    <section class="grid grid--main">
+      <article class="card card--chart">
+        <header class="card__head">
+          <div>
+            <h2 class="card__title">Ingresos y asistencia por mes</h2>
+            <p class="card__note">Barras: ingresos facturados · Línea: asistentes</p>
+          </div>
+          <div class="legend">
+            <span class="legend__item"><i class="legend__dot legend__dot--bar"></i>Ingresos</span>
+            <span class="legend__item"><i class="legend__dot legend__dot--line"></i>Asistentes</span>
+            <span class="legend__item"><i class="legend__dot legend__dot--target"></i>Objetivo</span>
+          </div>
+        </header>
+
+        <div class="chart">
+          <svg [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" class="chart__svg" preserveAspectRatio="xMidYMid meet">
+            <g class="chart__grid">
+              <line x1="58" y1="22" x2="940" y2="22" />
+              <line x1="58" y1="88" x2="940" y2="88" />
+              <line x1="58" y1="154" x2="940" y2="154" />
+              <line x1="58" y1="220" x2="940" y2="220" />
+            </g>
+
+            @for (bar of bars; track bar.label) {
+              <g>
+                <rect
+                  class="chart__bar"
+                  [attr.x]="bar.x"
+                  [attr.y]="bar.y"
+                  [attr.width]="bar.w"
+                  [attr.height]="bar.h"
+                  rx="3"
+                />
+                <line class="chart__target" [attr.x1]="bar.x - 4" [attr.x2]="bar.x + bar.w + 4" [attr.y1]="bar.targetY" [attr.y2]="bar.targetY" />
+                <text class="chart__month" [attr.x]="bar.x + bar.w / 2" y="242" text-anchor="middle">{{ bar.label }}</text>
+                <title>{{ bar.label }} · {{ currency(bar.value) }} · objetivo {{ currency(bar.target) }}</title>
+              </g>
+            }
+
+            <path class="chart__line" [attr.d]="attendeePath" />
+            @for (point of attendeePoints; track $index) {
+              <circle class="chart__dot" [attr.cx]="point.x" [attr.cy]="point.y" r="3.5" />
+            }
+          </svg>
+        </div>
+
+        <footer class="chart__foot">
+          <div class="chart__stat">
+            <span class="chart__stat-label">Ingresos del periodo</span>
+            <span class="chart__stat-value">{{ currency(totals.revenue) }}</span>
+          </div>
+          <div class="chart__stat">
+            <span class="chart__stat-label">Objetivo</span>
+            <span class="chart__stat-value">{{ currency(targetTotal()) }}</span>
+          </div>
+          <div class="chart__stat">
+            <span class="chart__stat-label">Cumplimiento</span>
+            <span class="chart__stat-value">{{ percent(targetProgress) }}</span>
+          </div>
+          <div class="progress" role="img" [attr.aria-label]="'Cumplimiento ' + percent(targetProgress)">
+            <span class="progress__fill" [style.width.%]="targetProgress"></span>
+          </div>
+        </footer>
+      </article>
+
+      <article class="card card--donut">
+        <header class="card__head">
+          <div>
+            <h2 class="card__title">Origen de los ingresos</h2>
+            <p class="card__note">Reparto por línea de negocio</p>
+          </div>
+        </header>
+
+        <div class="donut">
+          <svg viewBox="0 0 160 160" class="donut__svg" aria-hidden="true">
+            <circle class="donut__track" cx="80" cy="80" r="62" />
+            @for (segment of donutSegments; track segment.key) {
+              <circle
+                class="donut__segment"
+                cx="80"
+                cy="80"
+                r="62"
+                [attr.stroke]="segment.color"
+                [attr.stroke-dasharray]="segment.dash"
+                [attr.stroke-dashoffset]="segment.offset"
+              />
+            }
+          </svg>
+          <div class="donut__center">
+            <span class="donut__value">{{ currency(totals.revenue) }}</span>
+            <span class="donut__label">ingresos totales</span>
+          </div>
+        </div>
+
+        <ul class="sources">
+          @for (source of sources; track source.key) {
+            <li class="sources__item">
+              <span class="sources__name">{{ source.label }}</span>
+              <span class="sources__value">{{ currency(source.amount) }}</span>
+              <span class="sources__share">{{ percent(source.share) }}</span>
+            </li>
+          }
+        </ul>
+      </article>
+    </section>
+
+    <section class="grid grid--side">
+      <article class="card card--funnel">
+        <header class="card__head">
+          <div>
+            <h2 class="card__title">Embudo de conversión</h2>
+            <p class="card__note">Desde la visita hasta la conexión de networking · barras en escala comprimida</p>
+          </div>
+        </header>
+
+        <ul class="funnel">
+          @for (stage of funnel; track stage.label; let index = $index) {
+            <li class="funnel__row">
+              <div class="funnel__meta">
+                <span class="funnel__label">{{ stage.label }}</span>
+                <span class="funnel__value">{{ number(stage.value) }}</span>
+              </div>
+              <div class="funnel__track">
+                <span
+                  class="funnel__fill"
+                  [style.width.%]="funnelWidth(stage.value)"
+                  [class.funnel__fill--alt]="index % 2 === 1"
+                ></span>
+              </div>
+              <span class="funnel__conversion">{{ percent(stage.conversion) }}</span>
+            </li>
+          }
+        </ul>
+      </article>
+
+      <article class="card card--channels">
+        <header class="card__head">
+          <div>
+            <h2 class="card__title">Canales de adquisición</h2>
+            <p class="card__note">Registros, inversión y coste por registro</p>
+          </div>
+        </header>
+
+        <ul class="channels">
+          @for (channel of channels; track channel.key) {
+            <li class="channels__row">
+              <div class="channels__head">
+                <span class="channels__name">{{ channel.label }}</span>
+                <span class="channels__cpa">CPA {{ currency(channel.cpa) }}</span>
+              </div>
+              <div class="channels__track">
+                <span class="channels__fill" [style.width.%]="(channel.registrations / maxChannelRegistrations) * 100"></span>
+              </div>
+              <div class="channels__foot">
+                <span>{{ number(channel.registrations) }} registros</span>
+                <span>{{ currency(channel.cost) }} invertidos</span>
+                <span>{{ percent(channel.share) }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      </article>
+    </section>
+
+    <section class="card card--table">
+      <header class="card__head">
+        <div>
+          <h2 class="card__title">Desempeño por evento</h2>
+          <p class="card__note">
+            {{ rows.length }} eventos en el periodo · el mejor fue
+            {{ bestEvent ? bestEvent.title : '—' }} con {{ bestEvent ? currency(bestEvent.revenue) : '—' }}
+          </p>
+        </div>
+      </header>
+
+      <div class="table__wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="table__head table__head--event">
+                <button type="button" class="table__sort" (click)="sortBy('title')">
+                  Evento
+                  @if (sortIcon('title'); as sortIcon) {
+                    <app-icon [name]="sortIcon" [size]="11" />
+                  }
+                </button>
+              </th>
+              <th>Fecha</th>
+              <th>Modalidad</th>
+              <th>
+                <button type="button" class="table__sort" (click)="sortBy('revenue')">
+                  Ingresos
+                  @if (sortIcon('revenue'); as sortIcon) {
+                    <app-icon [name]="sortIcon" [size]="11" />
+                  }
+                </button>
+              </th>
+              <th>
+                <button type="button" class="table__sort" (click)="sortBy('marginPct')">
+                  Margen
+                  @if (sortIcon('marginPct'); as sortIcon) {
+                    <app-icon [name]="sortIcon" [size]="11" />
+                  }
+                </button>
+              </th>
+              <th>
+                <button type="button" class="table__sort" (click)="sortBy('attendees')">
+                  Asistentes
+                  @if (sortIcon('attendees'); as sortIcon) {
+                    <app-icon [name]="sortIcon" [size]="11" />
+                  }
+                </button>
+              </th>
+              <th>
+                <button type="button" class="table__sort" (click)="sortBy('occupancy')">
+                  Ocupación
+                  @if (sortIcon('occupancy'); as sortIcon) {
+                    <app-icon [name]="sortIcon" [size]="11" />
+                  }
+                </button>
+              </th>
+              <th>
+                <button type="button" class="table__sort" (click)="sortBy('nps')">
+                  NPS
+                  @if (sortIcon('nps'); as sortIcon) {
+                    <app-icon [name]="sortIcon" [size]="11" />
+                  }
+                </button>
+              </th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.id) {
+              <tr>
+                <td class="table__event">
+                  <span class="table__title">
+                    {{ row.title }}
+                    @if (row.custom) {
+                      <span class="table__badge">Añadido por ti</span>
+                    }
+                  </span>
+                  <span class="table__place">{{ row.location }}</span>
+                </td>
+                <td>{{ row.date }}</td>
+                <td>{{ row.modality }}</td>
+                <td class="table__num">{{ currency(row.revenue) }}</td>
+                <td class="table__num">
+                  <span class="table__margin" [class.table__margin--neg]="row.marginPct < 0">{{ percent(row.marginPct) }}</span>
+                </td>
+                <td class="table__num">{{ number(row.attendees) }}</td>
+                <td class="table__num">{{ percent(row.occupancy) }}</td>
+                <td class="table__num">{{ number(row.nps) }}</td>
+                <td class="table__num">
+                  @if (row.custom) {
+                    <button type="button" class="table__remove" (click)="removeEvent(row)" title="Eliminar evento">
+                      <app-icon name="close" [size]="14" />
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="notes">
+      <h3 class="notes__title">Notas metodológicas</h3>
+      <ul class="notes__list">
+        <li>Cada perfil tiene su propio dataset: las fechas, los eventos añadidos y las métricas se guardan de forma independiente.</li>
+        <li>Los ingresos suman tickets, patrocinios, talleres y experiencias; los costos incluyen sala, catering, producción y personal.</li>
+        <li>El margen bruto descuenta únicamente costos directos del evento, sin asignar marketing ni estructura.</li>
+        <li>El NPS se pondera por asistentes de cada evento; la tasa de asistencia compara asistentes sobre registros confirmados.</li>
+        <li>La comparación usa los meses inmediatamente anteriores al rango seleccionado; si no hay datos, se recurre al snapshot anual.</li>
+      </ul>
+    </section>
+    </main>
+  </div>
+</div>
+
+@if (modalOpen) {
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Añadir evento">
+    <div class="modal__backdrop" (click)="closeModal()"></div>
+
+    <div class="modal__panel">
+      <header class="modal__head">
+        <div>
+          <h2 class="modal__title">Añadir evento</h2>
+          <p class="modal__note">Los datos se guardan en tu perfil y entran en las métricas del rango seleccionado.</p>
+        </div>
+        <button type="button" class="modal__close" (click)="closeModal()" aria-label="Cerrar">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </header>
+
+      <form class="modal__body" [formGroup]="eventForm" (ngSubmit)="saveEvent()">
+        <div class="field">
+          <label class="label" for="ev-title">Título del evento</label>
+          <input id="ev-title" class="input" type="text" formControlName="title" placeholder="Ej. Meetup de producto" />
+          @if (eventForm.controls.title.touched && eventForm.controls.title.invalid) {
+            <span class="error">Indica un título de al menos 3 caracteres</span>
+          }
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="label">Fecha</label>
+            <app-date-picker
+              [fluid]="true"
+              [value]="eventForm.controls.isoDate.value"
+              (valueChange)="onEventDate($event)"
+            />
+            @if (eventForm.controls.isoDate.touched && eventForm.controls.isoDate.invalid) {
+              <span class="error">Elige una fecha</span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-modality">Modalidad</label>
+            <select id="ev-modality" class="input" formControlName="modality">
+              <option value="Presencial">Presencial</option>
+              <option value="Virtual">Virtual</option>
+              <option value="Híbrido">Híbrido</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="ev-location">Ciudad</label>
+            <input id="ev-location" class="input" type="text" formControlName="location" placeholder="Madrid" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-attendees">Asistentes</label>
+            <input id="ev-attendees" class="input" type="number" min="0" formControlName="attendees" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-capacity">Capacidad</label>
+            <input id="ev-capacity" class="input" type="number" min="0" formControlName="capacity" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="ev-registrations">Registros</label>
+            <input id="ev-registrations" class="input" type="number" min="0" formControlName="registrations" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-nps">NPS</label>
+            <input id="ev-nps" class="input" type="number" min="-100" max="100" formControlName="nps" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-rating">Valoración (0-5)</label>
+            <input id="ev-rating" class="input" type="number" min="0" max="5" step="0.1" formControlName="rating" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-leads">Leads</label>
+            <input id="ev-leads" class="input" type="number" min="0" formControlName="leads" />
+          </div>
+        </div>
+
+        <h3 class="modal__subtitle">Ingresos y costos</h3>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="ev-tickets">Tickets (€)</label>
+            <input id="ev-tickets" class="input" type="number" min="0" formControlName="tickets" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-sponsors">Patrocinios (€)</label>
+            <input id="ev-sponsors" class="input" type="number" min="0" formControlName="sponsors" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-workshops">Talleres (€)</label>
+            <input id="ev-workshops" class="input" type="number" min="0" formControlName="workshops" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-experiences">Experiencias (€)</label>
+            <input id="ev-experiences" class="input" type="number" min="0" formControlName="experiences" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="ev-cost">Costos (€)</label>
+            <input id="ev-cost" class="input" type="number" min="0" formControlName="cost" />
+          </div>
+        </div>
+
+        <footer class="modal__foot">
+          <button type="button" class="modal__btn modal__btn--ghost" (click)="closeModal()">Cancelar</button>
+          <button type="submit" class="modal__btn modal__btn--primary">Guardar evento</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,277 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="edit">
+      <header class="edit__head">
+        <a class="edit__back" routerLink="/profile">
+          <app-icon name="back" [size]="16" />
+          Volver al perfil
+        </a>
+        <h1 class="edit__title">Editar perfil</h1>
+        <p class="edit__subtitle">
+          Mantén tu información al día. Todos los campos son opcionales salvo el nombre, y los
+          cambios se reflejan de inmediato en tu perfil público.
+        </p>
+      </header>
+
+      <form class="edit__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <section class="card">
+          <div class="card__head">
+            <h2 class="card__title">Fotografía y portada</h2>
+            <p class="card__hint">Usa imágenes nítidas y bien iluminadas.</p>
+          </div>
+
+          <div class="card__body">
+            <div class="media">
+              <div class="media__cover">
+                @if (coverImage) {
+                  <img [src]="coverImage" alt="Portada de perfil" />
+                }
+                <button type="button" class="media__btn media__btn--cover" (click)="pickCover()">
+                  <app-icon name="camera" [size]="15" />
+                  Cambiar portada
+                </button>
+              </div>
+
+              <div class="media__row">
+                <div class="media__avatar">
+                  @if (profileImage) {
+                    <img [src]="profileImage" alt="Foto de perfil" />
+                  } @else {
+                    <span class="media__initials">{{ initials }}</span>
+                  }
+                  <button
+                    type="button"
+                    class="media__btn media__btn--avatar"
+                    aria-label="Cambiar foto de perfil"
+                    title="Cambiar foto de perfil"
+                    (click)="pickAvatar()"
+                  >
+                    <app-icon name="camera" [size]="15" />
+                  </button>
+                </div>
+
+                <div class="media__meta">
+                  <strong>Fotografía de perfil</strong>
+                  <small>Una imagen clara genera mejores conexiones.</small>
+                </div>
+              </div>
+            </div>
+
+            <input type="file" accept="image/*" hidden #coverInput (change)="onImageChange($event, 'cover')" />
+            <input type="file" accept="image/*" hidden #avatarInput (change)="onImageChange($event, 'avatar')" />
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__head">
+            <h2 class="card__title">Información personal</h2>
+            <p class="card__hint">Es la información que aparece en tu cabecera de perfil.</p>
+          </div>
+
+          <div class="card__body grid">
+            <div class="field">
+              <label class="label" for="displayName">Nombre completo</label>
+              <input
+                id="displayName"
+                class="input"
+                type="text"
+                formControlName="displayName"
+                [class.input--invalid]="invalid('displayName')"
+                placeholder="Ej. Valentina Rojas"
+                autocomplete="name"
+              />
+              @if (invalid('displayName')) {
+                <p class="error">{{ errorFor('displayName') }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label" for="headline">Titular profesional</label>
+              <input
+                id="headline"
+                class="input"
+                type="text"
+                formControlName="headline"
+                [class.input--invalid]="invalid('headline')"
+                placeholder="Ej. CEO y fundadora de Nexo Capital"
+              />
+              @if (invalid('headline')) {
+                <p class="error">{{ errorFor('headline') }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label" for="roleLabel">Rol en la plataforma</label>
+              <input
+                id="roleLabel"
+                class="input"
+                type="text"
+                formControlName="roleLabel"
+                [class.input--invalid]="invalid('roleLabel')"
+                placeholder="Ej. Emprendedor"
+              />
+              @if (invalid('roleLabel')) {
+                <p class="error">{{ errorFor('roleLabel') }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label" for="company">Empresa u organización</label>
+              <input
+                id="company"
+                class="input"
+                type="text"
+                formControlName="company"
+                [class.input--invalid]="invalid('company')"
+                placeholder="Ej. Nexo Capital"
+              />
+              @if (invalid('company')) {
+                <p class="error">{{ errorFor('company') }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label" for="location">Ubicación</label>
+              <input
+                id="location"
+                class="input"
+                type="text"
+                formControlName="location"
+                [class.input--invalid]="invalid('location')"
+                placeholder="Ej. Ciudad de México, México"
+              />
+              @if (invalid('location')) {
+                <p class="error">{{ errorFor('location') }}</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__head">
+            <h2 class="card__title">Presentación</h2>
+            <p class="card__hint">Resume tu trayectoria y lo que aportas a la comunidad.</p>
+          </div>
+
+          <div class="card__body">
+            <div class="field">
+              <label class="label" for="bio">Biografía</label>
+              <textarea
+                id="bio"
+                class="input input--area"
+                rows="6"
+                formControlName="bio"
+                [attr.maxlength]="bioMaxLength"
+                [class.input--invalid]="invalid('bio')"
+                placeholder="Cuenta tu experiencia, tus proyectos y lo que estás construyendo."
+              ></textarea>
+              <div class="field__row">
+                @if (invalid('bio')) {
+                  <p class="error">{{ errorFor('bio') }}</p>
+                } @else {
+                  <span class="hint">Máximo {{ bioMaxLength }} caracteres.</span>
+                }
+                <span class="counter" [class.counter--limit]="bioLength > bioMaxLength - 40">
+                  {{ bioLength }}/{{ bioMaxLength }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__head">
+            <h2 class="card__title">Redes sociales</h2>
+            <p class="card__hint">
+              Agrega los perfiles que quieras enlazar. Solo se mostrarán los que completes y se
+              publicarán en la pestaña de redes sociales de tu perfil.
+            </p>
+          </div>
+
+          <div class="card__body grid">
+            @for (field of socialFields; track field.key) {
+              <div class="field">
+                <label class="label" [attr.for]="field.key">{{ field.label }}</label>
+                <input
+                  [id]="field.key"
+                  class="input"
+                  type="text"
+                  [formControlName]="field.key"
+                  [class.input--invalid]="invalid(field.key)"
+                  [placeholder]="field.placeholder"
+                  inputmode="url"
+                />
+                @if (invalid(field.key)) {
+                  <p class="error">{{ errorFor(field.key) }}</p>
+                }
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__head">
+            <h2 class="card__title">Habilidades</h2>
+            <p class="card__hint">Agrega hasta {{ skillsMax }} habilidades relevantes.</p>
+          </div>
+
+          <div class="card__body">
+            <div class="field">
+              <label class="label" for="skill">Agregar habilidad</label>
+              <div class="skill-add">
+                <input
+                  id="skill"
+                  class="input"
+                  type="text"
+                  [(ngModel)]="skillDraft"
+                  [ngModelOptions]="{ standalone: true }"
+                  (keydown)="onSkillKeydown($event)"
+                  placeholder="Ej. Estrategia de producto"
+                />
+                <button type="button" class="btn btn--secondary" (click)="addSkill()">Agregar</button>
+              </div>
+              <p class="hint">Presiona Enter para confirmar.</p>
+            </div>
+
+            @if (skills.length) {
+              <ul class="chips">
+                @for (skill of skills; track skill) {
+                  <li class="chip">
+                    <span>{{ skill }}</span>
+                    <button type="button" class="chip__remove" [attr.aria-label]="'Quitar ' + skill" (click)="removeSkill(skill)">
+                      <app-icon name="close" [size]="14" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+
+        <footer class="edit__actions">
+          <p class="edit__actions-note">Los cambios se aplican a tu perfil de Teclook.</p>
+          <div class="edit__actions-buttons">
+            <button type="button" class="btn btn--ghost" (click)="cancel()">Cancelar</button>
+            <button type="submit" class="btn btn--primary">Guardar cambios</button>
+          </div>
+        </footer>
+      </form>
+    </main>
+  </div>
+
+  @if (cropOpen && cropFile) {
+    <app-image-crop
+      [file]="cropFile"
+      [title]="cropKind === 'cover' ? 'Ajustar portada' : 'Ajustar foto de perfil'"
+      [aspect]="cropKind === 'cover' ? 3.2 : 1"
+      [outputWidth]="cropKind === 'cover' ? 1600 : 720"
+      [round]="cropKind === 'avatar'"
+      (cropped)="onCropped($event)"
+      (cancelled)="closeCrop()"
+    />
+  }
+</div>

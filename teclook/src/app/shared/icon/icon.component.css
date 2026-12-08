@@ -1,0 +1,14 @@
+:host {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+  --icon-fill: none;
+}
+
+svg {
+  display: block;
+}
+
+svg.icon-svg--stroke {
+  fill: var(--icon-fill, none);
+}

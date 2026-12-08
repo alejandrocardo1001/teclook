@@ -1,0 +1,49 @@
+﻿<aside class="side">
+  <a class="side__profile" routerLink="/profile">
+    <span class="side__avatar" aria-hidden="true">
+      @if (avatar) {
+        <img [src]="avatar" alt="" />
+      } @else {
+        {{ profile.initials }}
+      }
+    </span>
+    <span class="side__meta">
+      <strong>{{ profile.displayName }}</strong>
+      <small>{{ profile.sub }}</small>
+    </span>
+  </a>
+
+  <nav class="side__nav" aria-label="Navegación lateral">
+    <p class="side__group">Menú principal</p>
+    @for (item of mainItems; track item.label) {
+      @if (item.route) {
+        <a class="side__item" [routerLink]="item.route" routerLinkActive="side__item--active" [routerLinkActiveOptions]="{ exact: true }">
+          <app-icon class="side__ic" [name]="item.icon" [size]="18" />
+          <span class="side__label">{{ item.label }}</span>
+          @if (badgeFor(item); as badge) {
+            <span class="side__badge">{{ badge }}</span>
+          }
+        </a>
+      } @else {
+        <button type="button" class="side__item">
+          <app-icon class="side__ic" [name]="item.icon" [size]="18" />
+          <span class="side__label">{{ item.label }}</span>
+          @if (badgeFor(item); as badge) {
+            <span class="side__badge">{{ badge }}</span>
+          }
+        </button>
+      }
+    }
+
+    <p class="side__group side__group--sep">Soporte y Preferencias</p>
+    @for (item of supportItems; track item.label) {
+      <button type="button" class="side__item">
+        <app-icon class="side__ic" [name]="item.icon" [size]="18" />
+        <span class="side__label">{{ item.label }}</span>
+        @if (item.badge) {
+          <span class="side__badge">{{ item.badge }}</span>
+        }
+      </button>
+    }
+  </nav>
+</aside>

@@ -1,0 +1,136 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="mine">
+      <header class="mine__head">
+        <div class="mine__head-main">
+          <span class="mine__eyebrow">Tu agenda en Teclook</span>
+          <h1 class="mine__title">Mis eventos</h1>
+          <p class="mine__subtitle">
+            Lo que organizas y los eventos a los que asistirás, junto con tu perfil de la red.
+          </p>
+        </div>
+        <div class="mine__head-actions">
+          <a class="mine__link" routerLink="/events">
+            <app-icon name="calendar" [size]="16" />
+            Explorar catálogo
+          </a>
+          <a class="mine__link" routerLink="/events/dashboard">
+            <app-icon name="chart" [size]="16" />
+            Dashboard de métricas
+          </a>
+          <a class="mine__create" routerLink="/events/nuevo">
+            <app-icon name="plus" [size]="16" />
+            Crear evento
+          </a>
+        </div>
+      </header>
+
+      <section class="mine__stats" aria-label="Resumen de tus eventos">
+        <article class="mine__stat">
+          <span class="mine__stat-ic"><app-icon name="calendar" [size]="18" /></span>
+          <div>
+            <strong>{{ created().length }}</strong>
+            <small>Eventos que organizo</small>
+          </div>
+        </article>
+        <article class="mine__stat">
+          <span class="mine__stat-ic"><app-icon name="users" [size]="18" /></span>
+          <div>
+            <strong>{{ attending().length }}</strong>
+            <small>Eventos a los que asistiré</small>
+          </div>
+        </article>
+        <article class="mine__stat">
+          <span class="mine__stat-ic"><app-icon name="clock" [size]="18" /></span>
+          <div>
+            <strong>{{ upcoming() }}</strong>
+            <small>Próximos en tu agenda</small>
+          </div>
+        </article>
+        <article class="mine__stat">
+          <span class="mine__stat-ic"><app-icon name="chart" [size]="18" /></span>
+          <div>
+            <strong>{{ attendeeTotal() }}</strong>
+            <small>Asistentes en tus eventos</small>
+          </div>
+        </article>
+      </section>
+
+      <section class="mine__toolbar">
+        <div class="mine__tabs" aria-label="Tipos de eventos">
+          @for (tab of tabs; track tab.key) {
+            <button
+              type="button"
+              class="mine__tab"
+              [class.mine__tab--active]="tabSeleccionado(tab.key)"
+              (click)="setTab(tab.key)"
+            >
+              {{ tab.label }}
+              @if (tab.key === 'created') {
+                <span>{{ created().length }}</span>
+              } @else if (tab.key === 'attending') {
+                <span>{{ attending().length }}</span>
+              } @else {
+                <span>{{ mine().length }}</span>
+              }
+            </button>
+          }
+        </div>
+        <div class="mine__when">
+          @for (option of whenOptions; track option.key) {
+            <button
+              type="button"
+              class="mine__when-btn"
+              [class.mine__when-btn--active]="whenSeleccionado(option.key)"
+              (click)="setWhen(option.key)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </section>
+
+      @if (loading()) {
+        <div class="mine__state" aria-live="polite">
+          <span class="mine__spinner" aria-hidden="true"></span>
+          <h2>Cargando tu agenda…</h2>
+        </div>
+      } @else if (error()) {
+        <div class="mine__state mine__state--error" role="alert">
+          <app-icon name="calendar" [size]="34" />
+          <h2>No pudimos cargar tus eventos</h2>
+          <p>{{ error() }}</p>
+          <button type="button" class="mine__retry" (click)="retry()">Reintentar</button>
+        </div>
+      } @else if (visibleEvents().length) {
+        <section class="mine__grid" aria-label="Tus eventos">
+          @for (event of visibleEvents(); track event.id) {
+            <app-event-card [event]="event" [compact]="true" [returnUrl]="'/events/mine'" (attend)="toggleAttend($event)" />
+          }
+        </section>
+      } @else {
+        <div class="mine__state">
+          <app-icon name="calendar" [size]="34" />
+          <h2>
+            @switch (tab()) {
+              @case ('created') { Aún no organizas eventos }
+              @case ('attending') { Aún no asistirás a ningún evento }
+              @default { Tu agenda está vacía }
+            }
+          </h2>
+          <p>
+            Crea tu primer evento, o explora el catálogo y únete a los encuentros de la comunidad.
+          </p>
+          <div class="mine__state-actions">
+            <a class="mine__retry" routerLink="/events/nuevo">Crear evento</a>
+            <a class="mine__retry mine__retry--ghost" routerLink="/events">Ver catálogo</a>
+          </div>
+        </div>
+      }
+    </main>
+  </div>
+</div>

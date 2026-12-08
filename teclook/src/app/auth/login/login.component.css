@@ -1,0 +1,31 @@
+.forgot {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.forgot:hover {
+  color: var(--orange-dark);
+}
+
+.btn--demo {
+  margin-top: 10px;
+  background: rgba(219, 105, 35, 0.08);
+  border-color: rgba(219, 105, 35, 0.45);
+  color: var(--orange-dark);
+}
+
+.btn--demo:hover:not(:disabled) {
+  background: rgba(219, 105, 35, 0.16);
+  border-color: var(--orange);
+}
+
+.demo-hint {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+}

@@ -1,0 +1,201 @@
+<div class="app">
+  <app-nav></app-nav>
+
+  <div class="app__body">
+    <app-sidebar></app-sidebar>
+
+    <main class="form-page">
+      <header class="form-page__head">
+        <div>
+          <a class="form-page__back" [routerLink]="returnUrl()">
+            <app-icon name="back" [size]="16" />
+            Volver
+          </a>
+          <h1 class="form-page__title">{{ editingId() ? 'Editar evento' : 'Crear evento' }}</h1>
+          <p class="form-page__subtitle">
+            {{ editingId() ? 'Actualiza la información de tu evento.' : 'Comparte un encuentro con toda la red Teclook.' }}
+          </p>
+        </div>
+        <div class="form-page__actions">
+          <a class="form-page__cancel" [routerLink]="returnUrl()">Cancelar</a>
+          <button type="submit" form="event-form" class="form-page__save" [disabled]="saving()">
+            <app-icon name="plus" [size]="16" />
+            {{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Publicar evento' }}
+          </button>
+        </div>
+      </header>
+
+      @if (error()) {
+        <div class="form-page__error" role="alert">{{ error() }}</div>
+      }
+
+      <form id="event-form" class="form" [formGroup]="form" (ngSubmit)="submit()">
+        <section class="form__panel">
+          <h2 class="form__panel-title">Información principal</h2>
+          <div class="form__grid">
+            <label class="field field--wide">
+              <span>Título del evento *</span>
+              <input type="text" formControlName="title" maxlength="120" placeholder="Ej. Demo Night Vol. 6" />
+              @if (form.get('title')?.invalid && form.get('title')?.touched) {
+                <small class="field__error">Escribe un título de al menos 3 caracteres.</small>
+              }
+            </label>
+
+            <label class="field field--wide">
+              <span>Resumen *</span>
+              <textarea formControlName="summary" rows="2" maxlength="260" placeholder="Una frase que invite a asistir"></textarea>
+            </label>
+
+            <label class="field field--wide">
+              <span>Descripción *</span>
+              <textarea formControlName="description" rows="5" maxlength="5000" placeholder="Cuenta de qué se trata el evento, a quién va dirigido y qué se llevarán los asistentes"></textarea>
+            </label>
+
+            <label class="field">
+              <span>Fecha y hora de inicio *</span>
+              <input type="datetime-local" formControlName="startsAt" />
+            </label>
+
+            <label class="field">
+              <span>Fecha y hora de fin *</span>
+              <input type="datetime-local" formControlName="endsAt" />
+            </label>
+
+            <label class="field">
+              <span>Modalidad *</span>
+              <select formControlName="modality">
+                @for (option of modalities; track option) {
+                  <option [value]="option">{{ option }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Capacidad (0 = sin límite)</span>
+              <input type="number" formControlName="capacity" min="0" />
+            </label>
+
+            <label class="field">
+              <span>Ubicación o ciudad *</span>
+              <input type="text" formControlName="location" maxlength="160" placeholder="Ej. Madrid o Remoto" />
+            </label>
+
+            <label class="field">
+              <span>Dirección</span>
+              <input type="text" formControlName="address" maxlength="220" placeholder="Calle, número y ciudad" />
+            </label>
+
+            <label class="field field--wide">
+              <span>Referencia para llegar</span>
+              <input type="text" formControlName="landmark" maxlength="220" placeholder="Ej. Frente a la estación de metro" />
+            </label>
+          </div>
+
+          <div class="form__covers">
+            <span>Imagen de portada</span>
+            <div class="form__cover-options">
+              @for (cover of covers; track cover) {
+                <button
+                  type="button"
+                  class="form__cover form__cover--{{ cover }}"
+                  [class.form__cover--active]="form.get('coverIndex')?.value === cover"
+                  (click)="form.get('coverIndex')?.setValue(cover)"
+                  [attr.aria-label]="'Portada ' + (cover + 1)"
+                >
+                  <app-icon name="calendar" [size]="24" />
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="form__panel">
+          <div class="form__panel-head">
+            <div>
+              <h2 class="form__panel-title">Agenda</h2>
+              <p class="form__panel-note">Añade los momentos clave del evento.</p>
+            </div>
+            <button type="button" class="form__add" (click)="addAgenda()">
+              <app-icon name="plus" [size]="15" />
+              Añadir paso
+            </button>
+          </div>
+
+          <div formArrayName="agenda" class="form__list">
+            @for (step of agenda.controls; track $index; let i = $index) {
+              <div class="form__list-item" [formGroupName]="i">
+                <span class="form__list-index">{{ i + 1 }}</span>
+                <label class="field field--small">
+                  <span>Hora</span>
+                  <input type="text" formControlName="time" placeholder="18:00" />
+                </label>
+                <label class="field">
+                  <span>Título</span>
+                  <input type="text" formControlName="title" placeholder="Registro y bienvenida" />
+                </label>
+                <label class="field">
+                  <span>Detalle</span>
+                  <input type="text" formControlName="detail" placeholder="Descripción breve del paso" />
+                </label>
+                <button type="button" class="form__remove" (click)="removeAgenda(i)" aria-label="Eliminar paso">
+                  <app-icon name="trash" [size]="15" />
+                </button>
+              </div>
+            } @empty {
+              <p class="form__empty">Todavía no hay pasos en la agenda.</p>
+            }
+          </div>
+        </section>
+
+        <section class="form__panel">
+          <div class="form__panel-head">
+            <div>
+              <h2 class="form__panel-title">Patrocinadores y aliados</h2>
+              <p class="form__panel-note">Opcional: reconoce a quienes hacen posible el evento.</p>
+            </div>
+            <button type="button" class="form__add" (click)="addSponsor()">
+              <app-icon name="plus" [size]="15" />
+              Añadir aliado
+            </button>
+          </div>
+
+          <div formArrayName="sponsors" class="form__list">
+            @for (sponsor of sponsors.controls; track $index; let i = $index) {
+              <div class="form__list-item" [formGroupName]="i">
+                <span class="form__list-index">{{ i + 1 }}</span>
+                <label class="field">
+                  <span>Nombre</span>
+                  <input type="text" formControlName="name" placeholder="Nova Cloud" />
+                </label>
+                <label class="field field--small">
+                  <span>Nivel</span>
+                  <select formControlName="tier">
+                    @for (tier of tiers; track tier) {
+                      <option [value]="tier">{{ tier }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="field field--small">
+                  <span>Iniciales</span>
+                  <input type="text" formControlName="initials" maxlength="6" placeholder="NC" />
+                </label>
+                <button type="button" class="form__remove" (click)="removeSponsor(i)" aria-label="Eliminar aliado">
+                  <app-icon name="trash" [size]="15" />
+                </button>
+              </div>
+            } @empty {
+              <p class="form__empty">No has añadido aliados. Puedes hacerlo más adelante.</p>
+            }
+          </div>
+        </section>
+
+        <footer class="form__footer">
+          <a class="form-page__cancel" [routerLink]="returnUrl()">Cancelar</a>
+          <button type="submit" class="form-page__save" [disabled]="saving()">
+            {{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Publicar evento' }}
+          </button>
+        </footer>
+      </form>
+    </main>
+  </div>
+</div>

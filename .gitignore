@@ -1,0 +1,31 @@
+# Aider
+.aider*
+
+# Dependencias y build del frontend
+teclook/node_modules/
+teclook/dist/
+teclook/out-tsc/
+teclook/coverage/
+teclook/.angular/
+
+# Backend: binarios y datos de ejecución
+backend/api.exe
+backend/api.exe~
+backend/data/
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+
+# Logs y archivos temporales
+*.log
+*.log.bak
+teclook/temp_lines.txt
+
+# Variables de entorno y secretos
+.env
+.env.*
+*.local
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db

@@ -1,0 +1,93 @@
+<div class="dp" #root>
+  @if (label) {
+    <span class="dp__label">{{ label }}</span>
+  }
+
+  <button
+    #trigger
+    type="button"
+    class="dp__trigger"
+    [class.dp__trigger--open]="open"
+    [class.dp__trigger--empty]="!value"
+    [class.dp__trigger--fluid]="fluid"
+    (click)="toggle()"
+    [attr.aria-expanded]="open"
+    aria-haspopup="dialog"
+  >
+    <span class="dp__value">{{ value ? displayValue : placeholder }}</span>
+    <span class="dp__icons">
+      <app-icon name="calendar" [size]="16" class="dp__icon" />
+      <app-icon name="chevron-down" [size]="14" class="dp__chevron" />
+    </span>
+  </button>
+
+  @if (open) {
+    <div
+      class="dp__panel"
+      [class.dp__panel--closing]="closing"
+      [style.left.px]="panelLeft"
+      [style.top.px]="panelTop"
+      role="dialog"
+      aria-label="Calendario"
+      (click)="$event.stopPropagation()"
+      (keydown)="onKeydown($event)"
+    >
+      <div class="dp__head">
+        <button
+          type="button"
+          class="dp__nav"
+          [disabled]="!canGoPrev"
+          (click)="shiftMonth(-1)"
+          aria-label="Mes anterior"
+        >
+          <app-icon name="chevron-left" [size]="14" />
+        </button>
+
+        <p class="dp__month">{{ monthTitle }}</p>
+
+        <button
+          type="button"
+          class="dp__nav"
+          [disabled]="!canGoNext"
+          (click)="shiftMonth(1)"
+          aria-label="Mes siguiente"
+        >
+          <app-icon name="chevron-right" [size]="14" />
+        </button>
+      </div>
+
+      <div class="dp__week">
+        @for (day of weekdays; track $index) {
+          <span class="dp__weekday">{{ day }}</span>
+        }
+      </div>
+
+      <div class="dp__grid" [class.dp__grid--next]="slide === 'next'" [class.dp__grid--prev]="slide === 'prev'">
+        @for (day of days; track day.iso; let i = $index) {
+          <button
+            #dayBtn
+            type="button"
+            class="dp__day"
+            [class.dp__day--enter]="entering"
+            [style.--i]="i"
+            [attr.data-iso]="day.iso"
+            [class.dp__day--muted]="!day.currentMonth"
+            [class.dp__day--today]="day.today"
+            [class.dp__day--selected]="day.selected"
+            [class.dp__day--disabled]="day.disabled"
+            [disabled]="day.disabled"
+            [tabindex]="day.iso === focusedIso ? 0 : -1"
+            (click)="pick(day)"
+          >
+            {{ day.day }}
+          </button>
+        }
+      </div>
+
+      <div class="dp__foot">
+        <button type="button" class="dp__today" (click)="pickToday()">Hoy</button>
+        <span class="dp__hint">↑ ↓ ← → para moverte · Esc para cerrar</span>
+      </div>
+    </div>
+  }
+</div>
